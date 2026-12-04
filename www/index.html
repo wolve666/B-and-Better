@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script>
-var APPV = '0.4.0', NATIVE = 2;
+var APPV = '0.5.0', NATIVE = 2;
 var RAW = 'https://raw.githubusercontent.com/wolve666/b-and-better/main/';
 var APK_URL = 'https://github.com/wolve666/b-and-better/releases/latest/download/BandBetter.apk';
 function vcmp(a, b){ a = String(a).split('.').map(Number); b = String(b).split('.').map(Number);
@@ -137,6 +137,8 @@ nav svg.n{width:34px;height:34px}
 .sec{font-size:12px;color:var(--gold);text-transform:uppercase;letter-spacing:.8px;margin:18px 2px 8px;font-weight:600}
 .sec:first-child{margin-top:4px}
 .ev{display:flex;align-items:center;gap:10px;padding:11px 12px;background:var(--bg2);border-radius:12px;margin-bottom:7px;width:100%;text-align:left}
+.mnav{display:flex;align-items:center;justify-content:space-between;margin:0 0 10px}.mnav b{font-size:17px;text-transform:capitalize}
+.stat.pos b{color:var(--green)}.stat.neg b{color:var(--red)}
 .ev .k.pu{background:rgba(122,106,216,.16);color:#6A5AC8}.ev .k.tu{background:rgba(224,137,46,.18);color:#B8620F}.ev .k.ok{background:rgba(76,191,138,.18);color:var(--green)}
 .ev .k{font-size:11px;font-weight:700;padding:3px 7px;border-radius:6px;flex:none}
 .ev .k.in{background:rgba(76,191,138,.18);color:var(--green)}.ev .k.out{background:rgba(229,96,79,.16);color:var(--red)}.ev .k.st{background:var(--line);color:var(--tx2)}
@@ -251,6 +253,9 @@ var IC = {
   key:'<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M15 8l2 2"/>',
   chat:'<path d="M4 5h16v11H10l-6 4z"/>',
   doc:'<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/>',
+  tool:'<path d="M14.5 4a4.5 4.5 0 00-4.2 6.1L4 16.4V20h3.6l6.3-6.3A4.5 4.5 0 0019.9 9l-2.6 2.6-2.9-.7-.7-2.9L16.3 4.4A4.5 4.5 0 0014.5 4z"/>',
+  cart:'<path d="M3 4h2.5l2.2 11h10.6L20.5 8H6.4"/><circle cx="9.5" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5"/>',
+  minus:'<path d="M5 12h14"/>',
   phone:'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2"/>'
 };
 function ic(n){ return '<svg class="i" viewBox="0 0 24 24">' + (IC[n]||'') + '</svg>' }
@@ -297,12 +302,16 @@ var DB = (function(){
     booking: function(i){ return d.bookings.find(function(b){ return b.id === i }) },
     saveBooking: function(b){ if (!b.id){ b.id = id(); b.created = Date.now(); d.bookings.push(b) } else { var i = d.bookings.findIndex(function(x){ return x.id === b.id }); d.bookings[i] = b } save(); return b },
     delBooking: function(i){ d.bookings = d.bookings.filter(function(b){ return b.id !== i }); delete d.cleans[i]; save() },
+    all: function(k){ return d[k] },
+    get: function(k, i){ return d[k].find(function(x){ return x.id === i }) },
+    put: function(k, o){ if (!o.id){ o.id = id(); d[k].push(o) } else { var i = d[k].findIndex(function(x){ return x.id === o.id }); if (i < 0) d[k].push(o); else d[k][i] = o } save(); return o },
+    del: function(k, i){ d[k] = d[k].filter(function(x){ return x.id !== i }); save() },
     clean: function(i){ return JSON.parse(JSON.stringify(d.cleans[i] || {})) },
     saveClean: function(i, c){ d.cleans[i] = c; save() },
     contacts: function(){ return d.contacts },
     contact: function(i){ return i ? d.contacts.find(function(c){ return c.id === i }) : null },
     saveContact: function(c){ if (!c.id){ c.id = id(); d.contacts.push(c) } else { var i = d.contacts.findIndex(function(x){ return x.id === c.id }); d.contacts[i] = c } save(); return c },
-    delContact: function(i){ d.contacts = d.contacts.filter(function(c){ return c.id !== i }); Object.keys(d.cleans).forEach(function(k){ if (d.cleans[k].who === i) delete d.cleans[k].who }); d.houses.forEach(function(h){ if (h.cleaner === i) h.cleaner = '' }); save() },
+    delContact: function(i){ d.contacts = d.contacts.filter(function(c){ return c.id !== i }); Object.keys(d.cleans).forEach(function(k){ if (d.cleans[k].who === i) delete d.cleans[k].who }); d.houses.forEach(function(h){ if (h.cleaner === i) h.cleaner = '' }); d.maint.forEach(function(m){ if (m.who === i) m.who = '' }); save() },
     set: function(k, v){ if (k === undefined) return d.settings; d.settings[k] = v; save() },
     dump: function(){ return JSON.stringify({ app:'B&Better', v:APPV, at:new Date().toISOString(), data:d }) },
     restore: function(txt){ var o = JSON.parse(txt); o = o.data || o; if (!o.houses || !o.bookings) throw 0; d = o; d.settings = d.settings || {}; mig(d); save() }
@@ -325,7 +334,7 @@ var OLDCOL = ['#d9ae55','#4cc3a4','#ef8a68','#9b8cf0','#ec7fa6','#8fcc5a','#5aa9
 var COLORS = ['#2FA88F','#6BA83A','#E06B42','#7A6AD8','#D9578A','#D9A12E','#3A86D9','#E0892E','#D64545','#2BB0C2','#9AAE2E','#7D8597'];
 // i colori delle case create con il tema scuro passano alla nuova tavolozza
 DB.houses().forEach(function(h){ var k = OLDCOL.indexOf(h.color); if (k >= 0){ h.color = COLORS[k]; DB.saveHouse(h) } });
-var DEF = { vib:true, autoupd:true, nq:false, nq_in:true, nq_out:true, nq_pul:true, nq_sal:true, nq_tax:false, nq_msg:true, nqDays:2 };
+var DEF = { vib:true, autoupd:true, nq:false, nq_in:true, nq_out:true, nq_pul:true, nq_sal:true, nq_tax:false, nq_msg:true, nq_mat:true, nqDays:2, f_man:true };
 // ---------- dati: migrazione, pagamenti, messaggi ----------
 function mig(d){
   d.settings = d.settings || {};
@@ -339,6 +348,7 @@ function mig(d){
   });
   if (!d.settings.msgs) d.settings.msgs = defMsgs();
   d.contacts = d.contacts || []; d.cleans = d.cleans || {};
+  ['mats','exps','fixed','maint'].forEach(function(k){ d[k] = d[k] || [] });
 }
 function defMsgs(){ return [
   { id:'m1', name:'Conferma', when:'', text:'Ciao {nome}! La tua prenotazione presso {casa} dal {arrivo} al {partenza} ({notti} notti, {ospiti} ospiti) è confermata. Totale {totale}, ancora da saldare {saldo}. A presto!' },
@@ -433,6 +443,8 @@ function renderNq(){
   el.innerHTML = '<div class="h">' + (days === 1 ? 'Oggi' : days === 2 ? 'Oggi e domani' : 'Prossimi ' + days + ' giorni') + '</div>' +
     (out.length ? out.map(function(r){ return '<button class="r" ' + (r[6] ? 'data-cl' : 'data-b') + '="' + r[1].id + '"' + (r[5] ? ' data-msg="' + r[5] + '"' : '') + '><span class="dot" style="background:' + hcol(r[1].house) + '"></span><span class="w ' + r[2] + '">' + r[3] + '</span><span class="tx">' + (days > 1 ? r[0] + ' · ' : '') + r[4] + '</span></button>' }).join('')
       : '<div class="none">Nessuna scadenza</div>');
+  var low = shopList().length;
+  if (opt('nq_mat') && low){ var nn = $('.none', el); if (nn) nn.remove(); el.insertAdjacentHTML('beforeend', '<button class="r" id="nqShop"><span class="dot" style="background:var(--gold)"></span><span class="w mo">SPESA</span><span class="tx"><b>' + low + '</b> ' + (low === 1 ? 'materiale' : 'materiali') + ' da comprare</span></button>'); $('#nqShop').onclick = openShop }
   bindEv(el); bindCl(el);
   el.querySelectorAll('[data-msg]').forEach(function(e){ e.onclick = function(){ openMsg(e.dataset.b, e.dataset.msg) } });
 }
@@ -764,10 +776,10 @@ function openHouse(id){
     var now = bk.find(function(b){ return b.ci <= t && t < b.co }), next = bk.filter(function(b){ return b.ci > t }).sort(function(a, b){ return a.ci < b.ci ? -1 : 1 })[0];
     el.innerHTML = '<div class="li" style="background:' + h.color + ';color:#fff">' + ic('home') + '<div class="tt"><b>' + esc(h.name) + '</b><small style="color:rgba(255,255,255,.85)">' + esc(h.addr || 'Nessun indirizzo') + '</small></div></div>' +
       '<div class="sum" style="margin:0 0 14px">' + (now ? '<span>Ora: <b>' + esc(now.guest) + '</b> fino al ' + fd(now.co) + '</span>' : '<span><b>Libera</b> oggi</span>') + (next ? '<span>Prossimo arrivo: <b>' + fd(next.ci) + '</b></span>' : '') + '</div>' +
-      '<div class="grid2">' + [['pren','cal','Prenotazioni',bk.filter(function(b){ return b.co >= t }).length + ' in arrivo'],['add','plus','Nuovo check-in',''],['osp','users','Ospiti','in arrivo'],['pul','broom','Pulizie',bk.filter(function(b){ return b.co >= t && !DB.clean(b.id).done }).length + ' da fare'],['tax','coin','Tassa soggiorno',h.tax ? eur(h.tax) + ' a notte' : 'da impostare'],['set','gear','Impostazioni casa','']].map(function(x){ return '<button class="tile" data-t="' + x[0] + '">' + ic(x[1]) + x[2] + (x[3] ? '<small>' + x[3] + '</small>' : '') + '</button>' }).join('') + '</div>';
+      '<div class="grid2">' + [['pren','cal','Prenotazioni',bk.filter(function(b){ return b.co >= t }).length + ' in arrivo'],['add','plus','Nuovo check-in',''],['osp','users','Ospiti','in arrivo'],['pul','broom','Pulizie',bk.filter(function(b){ return b.co >= t && !DB.clean(b.id).done }).length + ' da fare'],['tax','coin','Tassa soggiorno',h.tax ? eur(h.tax) + ' a notte' : 'da impostare'],['spe','spe','Spese e conti','']].concat(opt('f_man') ? [['man','tool','Manutenzione',DB.all('maint').filter(function(m){ return m.house === id && !m.done }).length + ' da fare']] : []).concat([['set','gear','Impostazioni casa','']]).map(function(x){ return '<button class="tile" data-t="' + x[0] + '">' + ic(x[1]) + x[2] + (x[3] ? '<small>' + x[3] + '</small>' : '') + '</button>' }).join('') + '</div>';
     el.querySelectorAll('.tile').forEach(function(e){ e.onclick = function(){
       var k = e.dataset.t;
-      if (k === 'pren') openHouseBookings(id); else if (k === 'add') openAdd({ house:id }); else if (k === 'set' || k === 'tax') openHouseEdit(id); else if (k === 'pul') openCleans(id); else toast('Sezione in arrivo nelle prossime versioni');
+      if (k === 'pren') openHouseBookings(id); else if (k === 'add') openAdd({ house:id }); else if (k === 'set' || k === 'tax') openHouseEdit(id); else if (k === 'pul') openCleans(id); else if (k === 'spe') openSpese(id); else if (k === 'man') openMaints(id); else toast('Sezione in arrivo nelle prossime versioni');
     } });
   } });
 }
@@ -789,11 +801,11 @@ function openHouseEdit(id){
       '<div class="row2"><div><span class="lbl">Check-in dalle</span><input id="hti" type="time" value="' + (h.tin || '15:00') + '"></div><div><span class="lbl">Check-out entro le</span><input id="hto" type="time" value="' + (h.tout || '10:00') + '"></div></div>' +
       '<span class="lbl">Link indicazioni per gli ospiti (video o PDF)</span><input id="hli" type="url" inputmode="url" placeholder="https://..." value="' + esc(h.info) + '">' +
       '<div class="row2"><div><span class="lbl">Tassa soggiorno €/persona/notte</span><input id="ht" type="number" min="0" step="0.01" inputmode="decimal" value="' + (h.tax||'') + '" placeholder="0,00"></div><div><span class="lbl">Max notti tassate</span><input id="hm" type="number" min="0" step="1" inputmode="numeric" value="' + (h.taxMax||'') + '" placeholder="nessun limite"></div></div>' +
-      '<span class="lbl">Addetto pulizie predefinito</span><select id="hcl">' + cOpts(h.cleaner, 'Nessuno') + '</select>' +
+      '<div class="row2"><div><span class="lbl">Addetto pulizie</span><select id="hcl">' + cOpts(h.cleaner, 'Nessuno') + '</select></div><div><span class="lbl">Costo pulizia €</span><input id="hcc" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0,00" value="' + (h.cleanCost || '') + '"></div></div>' +
       '<div class="err" id="herr"></div><button class="btn gold" id="hs">Salva</button>' + (id ? '<button class="btn red" id="hd">' + ic('trash') + 'Elimina casa</button>' : '');
     el.querySelectorAll('.colors button').forEach(function(e){ e.onclick = function(){ h.color = e.dataset.c; el.querySelectorAll('.colors button').forEach(function(x){ x.classList.toggle('on', x === e) }) } });
     $('#hs', el).onclick = function(){
-      h.name = $('#hn', el).value.trim(); h.addr = $('#ha', el).value.trim(); h.tax = parseFloat($('#ht', el).value) || 0; h.taxMax = parseInt($('#hm', el).value) || 0; h.tin = $('#hti', el).value || '15:00'; h.tout = $('#hto', el).value || '10:00'; h.info = $('#hli', el).value.trim(); h.cleaner = $('#hcl', el).value;
+      h.name = $('#hn', el).value.trim(); h.addr = $('#ha', el).value.trim(); h.tax = parseFloat($('#ht', el).value) || 0; h.taxMax = parseInt($('#hm', el).value) || 0; h.tin = $('#hti', el).value || '15:00'; h.tout = $('#hto', el).value || '10:00'; h.info = $('#hli', el).value.trim(); h.cleaner = $('#hcl', el).value; h.cleanCost = parseFloat($('#hcc', el).value) || 0;
       if (!h.name) return $('#herr', el).textContent = 'Dai un nome alla casa';
       var saved = DB.saveHouse(h); buzz(25); toast(id ? 'Casa aggiornata' : 'Casa aggiunta');
       if (!id){ S.sel = saved.id } back(); refreshAll();
@@ -862,11 +874,20 @@ function openClean(bid){
       '<div class="sec">Avviso all\'addetto (modificabile)</div><textarea id="ct" rows="6">' + esc(cleanMsg(b)) + '</textarea>' +
       '<div class="mb" style="margin-top:10px"><button class="btn wa" id="cwa">' + ic('chat') + 'WhatsApp</button><button class="btn sms" id="csm">' + ic('chat') + 'SMS</button><button class="btn" id="cca">' + ic('phone') + 'Chiama</button></div>' +
       (c.sent ? '<div class="free">Avvisato ' + fd(c.sent, true) + '</div>' : '') +
+      '<div class="sec">Materiali usati' + (c.done ? '' : ' (scalati quando la segni fatta)') + '</div>' + (function(){ var u = c.used || defUse(), ks = Object.keys(u).filter(function(k){ return DB.get('mats', k) });
+        return ks.map(function(k){ var m = DB.get('mats', k); return '<div class="li"><div class="tt"><b>' + esc(m.name) + '</b><small>in magazzino ' + r2(m.stock) + ' ' + esc(m.unit||'') + '</small></div><input type="number" min="0" step="1" inputmode="decimal" data-u="' + k + '" value="' + u[k] + '" style="width:80px;text-align:center"></div>' }).join('') +
+          (DB.all('mats').length ? '<select id="cadd"><option value="">+ Aggiungi materiale</option>' + DB.all('mats').filter(function(m){ return !(m.id in u) }).map(function(m){ return '<option value="' + m.id + '">' + esc(m.name) + '</option>' }).join('') + '</select>' : '<div class="free">Aggiungi i materiali dalla sezione Materiali</div>') })() +
+      '<span class="lbl">Costo della pulizia €</span><input id="cco" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0,00" value="' + (cleanCost(b) || '') + '">' +
       '<div class="sec">Note</div><textarea id="cn" rows="3" placeholder="Es. cambiare le tende, manca il detersivo">' + esc(c.note || '') + '</textarea>' +
       '<button class="btn' + (c.done ? '' : ' gold') + '" id="cdo" style="margin-top:18px">' + ic(c.done ? 'refresh' : 'broom') + (c.done ? 'Riapri la pulizia' : 'Segna come fatta') + '</button>' +
       '<button class="btn" id="cbk">' + ic('cal') + 'Apri la prenotazione</button>';
     function upd(f){ var x = DB.clean(bid); f(x); DB.saveClean(bid, x) }
     $('#cw', el).onchange = function(){ var v = this.value; upd(function(x){ x.who = v }); refreshAll() };
+    function useNow(){ var u = {}; el.querySelectorAll('[data-u]').forEach(function(i){ var q = parseFloat(i.value) || 0; if (q > 0) u[i.dataset.u] = q }); return u }
+    function setUse(nu){ upd(function(x){ if (x.done){ useStock(x.used, -1); useStock(nu, 1) } x.used = nu }) }
+    el.querySelectorAll('[data-u]').forEach(function(i){ i.onchange = function(){ setUse(useNow()) } });
+    if ($('#cadd', el)) $('#cadd', el).onchange = function(){ var u = useNow(); u[this.value] = 1; setUse(u); refreshAll() };
+    $('#cco', el).onchange = function(){ var v = this.value; upd(function(x){ if (v === '') delete x.cost; else x.cost = parseFloat(v) || 0 }) };
     $('#cn', el).onchange = function(){ var v = this.value.trim(); upd(function(x){ if (v) x.note = v; else delete x.note }) };
     $('#cnew', el).onclick = function(){ openContactEdit(null, { role:'pul' }, function(nc){ upd(function(x){ x.who = nc.id }) }) };
     function send(k){
@@ -880,7 +901,7 @@ function openClean(bid){
     $('#csm', el).onclick = function(){ send('sms') };
     $('#cca', el).onclick = function(){ send('tel') };
     $('#cdo', el).onclick = function(){
-      var was = !!c.done; upd(function(x){ if (was) delete x.done; else x.done = today() }); buzz(25);
+      var was = !!c.done; var nu = $('[data-u]', el) ? useNow() : null; upd(function(x){ if (was){ delete x.done; useStock(x.used, -1) } else { x.done = today(); x.used = nu || x.used || defUse(); useStock(x.used, 1) } }); buzz(25);
       toast(was ? 'Pulizia riaperta' : 'Pulizia fatta'); if (!was) back(); refreshAll();
     };
     $('#cbk', el).onclick = function(){ openBooking(bid) };
@@ -922,8 +943,9 @@ function openContact(id){
       '<div class="mb" style="margin-top:14px"><button class="btn" id="kc">' + ic('phone') + 'Chiama</button><button class="btn wa" id="kw">' + ic('chat') + 'WhatsApp</button><button class="btn sms" id="ks">' + ic('chat') + 'SMS</button></div>' +
       (hs.length ? '<div class="sec">Addetto predefinito di</div><div class="free" style="font-size:14px;color:var(--tx)">' + hs.map(function(h){ return '<span class="dot" style="display:inline-block;width:9px;height:9px;border-radius:50%;background:' + h.color + '"></span> ' + esc(h.name) }).join(' &nbsp; ') + '</div>' : '') +
       (cl.length || c.role === 'pul' ? '<div class="sec">Pulizie assegnate</div>' + (cl.length ? cl.map(cleanRow).join('') : '<div class="free">Nessuna pulizia da fare</div>') : '') +
+      (function(){ var ml = DB.all('maint').filter(function(m){ return m.who === id }).sort(function(a, b){ return a.d < b.d ? 1 : -1 }).slice(0, 20); return ml.length || c.role === 'man' ? '<div class="sec">Interventi</div>' + (ml.length ? ml.map(maintRow).join('') : '<div class="free">Nessun intervento</div>') : '' })() +
       '<button class="btn" id="ke" style="margin-top:22px">' + ic('edit') + 'Modifica</button><button class="btn red" id="kd">' + ic('trash') + 'Elimina</button>';
-    bindCl(el);
+    bindCl(el); bindMt(el);
     function ph(){ if (!c.phone){ toast('Manca il numero di telefono'); return '' } return c.phone.replace(/\s/g, '') }
     $('#kc', el).onclick = function(){ var n = ph(); if (n) openExt('tel:' + n) };
     $('#kw', el).onclick = function(){ if (ph()) openExt('https://wa.me/' + waNum(c.phone)) };
@@ -949,8 +971,225 @@ function openContactEdit(id, pre, cb){
   } });
 }
 
+// ---------- materiali ----------
+function hOpts(sel, none){ return '<option value="">' + none + '</option>' + DB.houses().map(function(h){ return '<option value="' + h.id + '"' + (h.id === sel ? ' selected' : '') + '>' + esc(h.name) + '</option>' }).join('') }
+function r2(n){ return Math.round((+n||0) * 100) / 100 }
+function matLow(m){ return (+m.stock||0) <= (+m.min||0) }
+function shopList(){ return DB.all('mats').filter(function(m){ return matLow(m) || m.buy }) }
+function buyQ(m){ return Math.max(1, Math.ceil((+m.min||0) * 2 - (+m.stock||0))) }
+function defUse(){ var u = {}; DB.all('mats').forEach(function(m){ if (m.kind === 'rec' && +m.per > 0) u[m.id] = +m.per }); return u }
+function useStock(u, sign){ Object.keys(u || {}).forEach(function(k){ var m = DB.get('mats', k); if (m){ m.stock = r2((+m.stock||0) - sign * (+u[k]||0)); DB.put('mats', m) } }) }
+function cleanCost(b){ var c = DB.clean(b.id), h = DB.house(b.house) || {}; return c.cost != null ? +c.cost : (+h.cleanCost || 0) }
+function baseMats(){
+  return [['Lenzuola matrimoniali','set','rec',1,12,4],['Lenzuola singole','set','rec',0,8,3],['Asciugamani','set','rec',1,14,5],['Carta igienica','rotoli','rec',2,40,12],['Kit cortesia','pz','rec',1,30,10],['Sacchi spazzatura','pz','rec',2,60,15],['Capsule caffè','pz','rec',6,120,30],['Detersivo pavimenti','flaconi','occ',0,4,1],['Sapone mani','flaconi','occ',0,6,2],['Lampadine','pz','occ',0,4,1]]
+    .map(function(x, i){ return { id:'mt' + i, name:x[0], unit:x[1], kind:x[2], per:x[3], stock:x[4], min:x[5], price:0 } });
+}
+function openMats(){
+  openPage({ title:'Materiali', build:function(el){
+    var ms = DB.all('mats'), n = shopList().length, h = '<button class="btn gold" id="mshop" style="margin-top:0">' + ic('cart') + 'Lista della spesa' + (n ? ' (' + n + ')' : '') + '</button>';
+    [['rec','Ricorrenti (usati a ogni pulizia)'],['occ','Occasionali']].forEach(function(k){
+      var l = ms.filter(function(m){ return (m.kind || 'occ') === k[0] }).sort(function(a, c){ return a.name.localeCompare(c.name) });
+      if (l.length) h += '<div class="sec">' + k[1] + '</div>' + l.map(function(m){ var low = matLow(m);
+        return '<div class="li"><button class="tt" data-m="' + m.id + '" style="text-align:left"><b>' + esc(m.name) + '</b><small' + (low ? ' style="color:var(--red);font-weight:600"' : '') + '>' + (low ? 'Sotto soglia · ' : '') + 'avviso sotto ' + (+m.min||0) + ' ' + esc(m.unit||'') + (k[0] === 'rec' && +m.per ? ' · ' + m.per + ' a pulizia' : '') + (m.buy ? ' · in lista' : '') + '</small></button>' +
+          '<button class="ibtn" data-dec="' + m.id + '" aria-label="Meno">' + ic('minus') + '</button><b style="min-width:34px;text-align:center' + (low ? ';color:var(--red)' : '') + '">' + r2(m.stock) + '</b><button class="ibtn" data-inc="' + m.id + '" aria-label="Più">' + ic('plus') + '</button></div>' }).join('');
+    });
+    if (!ms.length) h += '<div class="empty">' + ic('mat') + '<div>Nessun materiale: parti dall\'elenco base e modificalo</div></div><button class="btn" id="mbase">' + ic('mat') + 'Aggiungi elenco base</button>';
+    el.innerHTML = h + '<button class="btn" id="madd">' + ic('plus') + 'Nuovo materiale</button><div class="free" style="margin-top:10px">Le giacenze scendono quando segni una pulizia come fatta (materiali usati) e salgono quando registri un acquisto dalla lista della spesa.</div>';
+    el.querySelectorAll('[data-m]').forEach(function(e){ e.onclick = function(){ openMatEdit(e.dataset.m) } });
+    el.querySelectorAll('[data-dec],[data-inc]').forEach(function(e){ e.onclick = function(){ var m = DB.get('mats', e.dataset.dec || e.dataset.inc); m.stock = Math.max(0, r2((+m.stock||0) + (e.dataset.inc ? 1 : -1))); DB.put('mats', m); buzz(); refreshAll() } });
+    $('#mshop', el).onclick = openShop;
+    $('#madd', el).onclick = function(){ openMatEdit() };
+    if ($('#mbase', el)) $('#mbase', el).onclick = function(){ baseMats().forEach(function(m){ DB.put('mats', m) }); toast('Elenco base aggiunto'); refreshAll() };
+  } });
+}
+function openMatEdit(id){
+  var m = id ? JSON.parse(JSON.stringify(DB.get('mats', id))) : { name:'', unit:'pz', kind:'rec', per:1, stock:0, min:2, price:0 };
+  openPage({ title: id ? 'Modifica materiale' : 'Nuovo materiale', build:function(el){
+    el.innerHTML = '<span class="lbl" style="margin-top:0">Nome</span><input id="an" maxlength="30" placeholder="Asciugamani" value="' + esc(m.name) + '">' +
+      '<span class="lbl">Tipo</span><div class="qr" id="ak">' + [['rec','Ricorrente'],['occ','Occasionale']].map(function(x){ return '<button data-k="' + x[0] + '"' + (m.kind === x[0] ? ' class="on"' : '') + '>' + x[1] + '</button>' }).join('') + '</div>' +
+      '<div class="row2"><div><span class="lbl">Unità</span><input id="au" maxlength="12" placeholder="pz, rotoli, set" value="' + esc(m.unit) + '"></div><div id="aperw"><span class="lbl">Usati a ogni pulizia</span><input id="ap" type="number" min="0" step="1" inputmode="numeric" value="' + (m.per||0) + '"></div></div>' +
+      '<div class="row2"><div><span class="lbl">Giacenza attuale</span><input id="as" type="number" min="0" step="1" inputmode="decimal" value="' + r2(m.stock) + '"></div><div><span class="lbl">Avviso sotto</span><input id="am" type="number" min="0" step="1" inputmode="decimal" value="' + (+m.min||0) + '"></div></div>' +
+      '<span class="lbl">Prezzo unitario € (facoltativo)</span><input id="apr" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0,00" value="' + (m.price||'') + '">' +
+      '<label class="chk"><input type="checkbox" id="ab"' + (m.buy ? ' checked' : '') + '>Metti nella lista della spesa</label>' +
+      '<div class="err" id="aerr"></div><button class="btn gold" id="asv">Salva</button>' + (id ? '<button class="btn red" id="ad">' + ic('trash') + 'Elimina</button>' : '');
+    function per(){ $('#aperw', el).style.visibility = m.kind === 'rec' ? 'visible' : 'hidden' } per();
+    el.querySelectorAll('#ak button').forEach(function(e){ e.onclick = function(){ m.kind = e.dataset.k; el.querySelectorAll('#ak button').forEach(function(x){ x.classList.toggle('on', x === e) }); per(); buzz() } });
+    $('#asv', el).onclick = function(){
+      m.name = $('#an', el).value.trim(); m.unit = $('#au', el).value.trim(); m.per = m.kind === 'rec' ? (parseFloat($('#ap', el).value) || 0) : 0; m.stock = parseFloat($('#as', el).value) || 0; m.min = parseFloat($('#am', el).value) || 0; m.price = parseFloat($('#apr', el).value) || 0;
+      if ($('#ab', el).checked) m.buy = 1; else delete m.buy;
+      if (!m.name) return $('#aerr', el).textContent = 'Scrivi il nome';
+      DB.put('mats', m); buzz(25); toast('Materiale salvato'); back(); refreshAll();
+    };
+    if (id) $('#ad', el).onclick = function(){ confirmDo('Eliminare ' + m.name + '?', 'Le spese già registrate restano.', 'Elimina', function(){ DB.del('mats', id); back(); refreshAll() }) };
+  } });
+}
+function openShop(){
+  openPage({ title:'Lista della spesa', build:function(el){
+    var l = shopList();
+    el.innerHTML = (l.length ? l.map(function(m){ return '<button class="ev" data-m="' + m.id + '"><span class="dot" style="background:' + (matLow(m) ? 'var(--red)' : 'var(--gold)') + '"></span><div class="tt"><b>' + esc(m.name) + '</b><small>in casa ' + r2(m.stock) + ' ' + esc(m.unit||'') + ' · avviso sotto ' + (+m.min||0) + '</small></div><span class="k pu">' + buyQ(m) + ' ' + esc(m.unit||'') + '</span></button>' }).join('') +
+      '<button class="btn wa" id="swa" style="margin-top:14px">' + ic('chat') + 'Invia la lista su WhatsApp</button>' : '<div class="empty">' + ic('cart') + '<div>Niente da comprare: tutte le giacenze sono sopra la soglia</div></div>') +
+      '<div class="free" style="margin-top:10px">Tocca un materiale quando l\'hai comprato: la giacenza si ricarica e l\'acquisto diventa una spesa.</div>';
+    el.querySelectorAll('[data-m]').forEach(function(e){ e.onclick = function(){ openBuy(e.dataset.m) } });
+    if ($('#swa', el)) $('#swa', el).onclick = function(){ openExt('https://wa.me/?text=' + encodeURIComponent('Lista della spesa B&B:\n' + l.map(function(m){ return '- ' + m.name + ': ' + buyQ(m) + ' ' + (m.unit||'') }).join('\n'))) };
+  } });
+}
+function openBuy(mid){
+  var m = DB.get('mats', mid), q = buyQ(m);
+  dialog({ title:'Acquisto · ' + m.name,
+    html:'<div class="row2"><div><span class="lbl">Quantità (' + esc(m.unit||'pz') + ')</span><input id="bq" type="number" min="0" step="1" inputmode="decimal" value="' + q + '"></div><div><span class="lbl">Spesa totale €</span><input id="bc" type="number" min="0" step="0.01" inputmode="decimal" value="' + (m.price ? r2(m.price * q) : '') + '" placeholder="0,00"></div></div><span class="lbl">Data</span><input id="bd" type="date" value="' + today() + '"><div class="err" id="be"></div>',
+    buttons:[{ t:'Annulla' }, { t:'Registra', cls:'gold', fn:function(d){
+      var qq = parseFloat($('#bq', d).value) || 0, cc = parseFloat($('#bc', d).value) || 0;
+      if (qq <= 0){ $('#be', d).textContent = 'Scrivi la quantità'; return false }
+      m.stock = r2((+m.stock||0) + qq); if (cc > 0) m.price = r2(cc / qq); delete m.buy; DB.put('mats', m);
+      if (cc > 0) DB.put('exps', { d:$('#bd', d).value || today(), cat:'mat', house:'', amt:cc, note:m.name + ' × ' + qq, mat:m.id });
+      buzz(25); toast('Acquisto registrato'); setTimeout(refreshAll, 60);
+    } }] });
+}
+
+// ---------- spese e conteggi ----------
+var XCAT = [['pul','Pulizie'],['mat','Materiali'],['man','Manutenzione'],['fcasa','Costi fissi case'],['fditta','Costi fissi ditta'],['altro','Altre spese']];
+function xName(k){ var x = XCAT.find(function(c){ return c[0] === k }); return x ? x[1] : 'Altro' }
+function fixMonth(f){ return f.freq === 'y' ? (+f.amt||0) / 12 : (+f.amt||0) }
+function monthOut(p, hf){
+  var o = { pul:0, mat:0, man:0, fcasa:0, fditta:0, altro:0 };
+  DB.bookings().forEach(function(b){ if (b.co.slice(0,7) === p && (!hf || b.house === hf) && DB.clean(b.id).done) o.pul += cleanCost(b) });
+  DB.all('exps').forEach(function(e){ if ((e.d||'').slice(0,7) === p && (!hf || e.house === hf)) o[e.cat in o ? e.cat : 'altro'] += +e.amt || 0 });
+  DB.all('maint').forEach(function(m){ if ((m.d||'').slice(0,7) === p && (!hf || m.house === hf)) o.man += +m.cost || 0 });
+  DB.all('fixed').forEach(function(f){ if (f.house){ if (!hf || f.house === hf) o.fcasa += fixMonth(f) } else if (!hf) o.fditta += fixMonth(f) });
+  var t = 0; Object.keys(o).forEach(function(k){ o[k] = r2(o[k]); t += o[k] }); o.tot = r2(t); return o;
+}
+function monthIn(p, hf){
+  var l = DB.bookings().filter(function(b){ return b.ci.slice(0,7) === p && (!hf || b.house === hf) }), r = { price:0, paid:0, due:0, tax:0, n:l.length, nn:0 };
+  l.forEach(function(b){ r.price += +b.price||0; r.paid += bkPaid(b); r.tax += bkTax(b); r.due += Math.max(0, bkDue(b)); r.nn += nights(b.ci, b.co) });
+  Object.keys(r).forEach(function(k){ r[k] = r2(r[k]) }); return r;
+}
+function openSpese(hid){
+  var c = pd(S.cur), mo = new Date(c.getFullYear(), c.getMonth(), 1);
+  openPage({ title: hid ? 'Conti · ' + ((DB.house(hid) || {}).name || '') : 'Spese e conteggi', build:function(el, pg){
+    var hf = hid || S.sel || null, p = mo.getFullYear() + '-' + String(mo.getMonth()+1).padStart(2,'0'), o = monthOut(p, hf), r = monthIn(p, hf), mg = r2(r.price - o.tot);
+    var h = '<div class="mnav"><button class="ibtn" id="spp" aria-label="Mese prima">' + ic('left') + '</button><b>' + MESI[mo.getMonth()] + ' ' + mo.getFullYear() + '</b><button class="ibtn" id="spn" aria-label="Mese dopo">' + ic('right') + '</button></div>' +
+      (hf ? '<div class="free" style="margin:-4px 0 10px"><span class="dot" style="display:inline-block;width:9px;height:9px;border-radius:50%;background:' + hcol(hf) + '"></span> Solo ' + esc((DB.house(hf) || {}).name || '') + ': materiali comuni e costi della ditta esclusi</div>' : '') +
+      '<div class="grid2"><div class="stat"><small>Incasso soggiorni</small><b>' + eur(r.price) + '</b></div><div class="stat"><small>Uscite</small><b>' + eur(o.tot) + '</b></div>' +
+      '<div class="stat ' + (mg >= 0 ? 'pos' : 'neg') + '" style="grid-column:1/-1"><small>Margine del mese (soggiorni − uscite)</small><b>' + eur(mg) + '</b></div></div>' +
+      '<div class="sec">Incassi · arrivi del mese</div><div class="card">' + kv('Incassato', eur(r.paid)) + kv('Da incassare', eur(r.due)) + kv('Tassa di soggiorno (da versare)', eur(r.tax)) + kv('Prenotazioni · notti', r.n + ' · ' + r.nn) + '</div>' +
+      '<div class="sec">Uscite per voce</div><div class="card">' + XCAT.filter(function(x){ return !hf || x[0] !== 'fditta' }).map(function(x){ return kv(xName(x[0]), eur(o[x[0]])) }).join('') + '</div>';
+    if (!hf && DB.houses().length) h += '<div class="sec">Per casa</div>' + DB.houses().map(function(hh){ var oi = monthOut(p, hh.id), ri = monthIn(p, hh.id), m2 = r2(ri.price - oi.tot);
+      return '<button class="pay" data-h="' + hh.id + '"><span class="dot" style="background:' + hh.color + '"></span><div class="tt">' + esc(hh.name) + '<small>incasso ' + eur(ri.price) + ' · uscite ' + eur(oi.tot) + '</small></div><b style="color:' + (m2 >= 0 ? 'var(--green)' : 'var(--red)') + '">' + eur(m2) + '</b></button>' }).join('');
+    var ex = DB.all('exps').filter(function(e){ return (e.d||'').slice(0,7) === p && (!hf || e.house === hf) }).sort(function(a, b){ return a.d < b.d ? 1 : -1 });
+    var mn = DB.all('maint').filter(function(m){ return (m.d||'').slice(0,7) === p && (!hf || m.house === hf) && +m.cost });
+    h += '<div class="sec">Movimenti del mese</div>' + (ex.length || mn.length ? ex.map(function(e){ return '<button class="pay" data-x="' + e.id + '"><div class="tt">' + fd(e.d) + ' · ' + xName(e.cat) + (e.house ? ' · ' + esc((DB.house(e.house) || {}).name || '') : '') + (e.note ? '<small>' + esc(e.note) + '</small>' : '') + '</div><b>' + eur(e.amt) + '</b></button>' }).join('') +
+      mn.map(function(m){ return '<button class="pay" data-mt="' + m.id + '"><div class="tt">' + fd(m.d) + ' · Manutenzione · ' + esc((DB.house(m.house) || {}).name || '') + '<small>' + esc(m.desc || '') + '</small></div><b>' + eur(m.cost) + '</b></button>' }).join('') : '<div class="free">Nessuna spesa registrata. Le pulizie fatte e i costi fissi si contano da soli.</div>') +
+      '<button class="btn gold" id="xadd" style="margin-top:14px">' + ic('plus') + 'Nuova spesa</button><button class="btn" id="xfix">' + ic('coin') + 'Costi fissi</button>';
+    el.innerHTML = h;
+    $('#spp', el).onclick = function(){ mo = new Date(mo.getFullYear(), mo.getMonth()-1, 1); buzz(8); pg.render() };
+    $('#spn', el).onclick = function(){ mo = new Date(mo.getFullYear(), mo.getMonth()+1, 1); buzz(8); pg.render() };
+    el.querySelectorAll('[data-h]').forEach(function(e){ e.onclick = function(){ openSpese(e.dataset.h) } });
+    el.querySelectorAll('[data-x]').forEach(function(e){ e.onclick = function(){ openExpEdit(e.dataset.x) } });
+    el.querySelectorAll('[data-mt]').forEach(function(e){ e.onclick = function(){ openMaint(e.dataset.mt) } });
+    $('#xadd', el).onclick = function(){ openExpEdit(null, { house: hf || '' }) };
+    $('#xfix', el).onclick = openFixed;
+  } });
+}
+function openExpEdit(id, pre){
+  var e = id ? JSON.parse(JSON.stringify(DB.get('exps', id))) : Object.assign({ d:today(), cat:'altro', house:'', amt:0, note:'' }, pre || {});
+  openPage({ title: id ? 'Modifica spesa' : 'Nuova spesa', build:function(el){
+    el.innerHTML = '<span class="lbl" style="margin-top:0">Voce</span><div class="qr" id="xc">' + XCAT.filter(function(x){ return x[0].charAt(0) !== 'f' }).map(function(x){ return '<button data-k="' + x[0] + '"' + (e.cat === x[0] ? ' class="on"' : '') + '>' + x[1] + '</button>' }).join('') + '</div>' +
+      '<div class="row2"><div><span class="lbl">Importo €</span><input id="xa" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0,00" value="' + (e.amt || '') + '"></div><div><span class="lbl">Data</span><input id="xd" type="date" value="' + e.d + '"></div></div>' +
+      '<span class="lbl">Casa</span><select id="xh">' + hOpts(e.house, 'Nessuna (spesa comune)') + '</select>' +
+      '<span class="lbl">Nota</span><input id="xn" placeholder="Es. ferramenta, lavanderia" value="' + esc(e.note) + '">' +
+      (e.mat ? '<div class="free">Acquisto di materiale: eliminando la spesa la giacenza non cambia.</div>' : '') +
+      '<div class="err" id="xe"></div><button class="btn gold" id="xs">Salva</button>' + (id ? '<button class="btn red" id="xdl">' + ic('trash') + 'Elimina</button>' : '');
+    el.querySelectorAll('#xc button').forEach(function(b){ b.onclick = function(){ e.cat = b.dataset.k; el.querySelectorAll('#xc button').forEach(function(x){ x.classList.toggle('on', x === b) }); buzz() } });
+    $('#xs', el).onclick = function(){
+      e.amt = parseFloat($('#xa', el).value) || 0; e.d = $('#xd', el).value || today(); e.house = $('#xh', el).value; e.note = $('#xn', el).value.trim();
+      if (e.amt <= 0) return $('#xe', el).textContent = 'Scrivi l\'importo';
+      DB.put('exps', e); buzz(25); toast('Spesa salvata'); back(); refreshAll();
+    };
+    if (id) $('#xdl', el).onclick = function(){ confirmDo('Eliminare la spesa?', eur(e.amt) + ' del ' + fd(e.d) + '.', 'Elimina', function(){ DB.del('exps', id); back(); refreshAll() }) };
+  } });
+}
+function openFixed(){
+  openPage({ title:'Costi fissi', build:function(el){
+    var l = DB.all('fixed'), h = '', grp = [['', 'Ditta']].concat(DB.houses().map(function(x){ return [x.id, x.name] }));
+    grp.forEach(function(g){ var ll = l.filter(function(f){ return (f.house||'') === g[0] }); if (ll.length) h += '<div class="sec">' + esc(g[1]) + '</div>' + ll.map(function(f){ return '<button class="pay" data-f="' + f.id + '"><div class="tt">' + esc(f.name) + '<small>' + (f.freq === 'y' ? eur(f.amt) + ' all\'anno' : 'mensile') + '</small></div><b>' + eur(fixMonth(f)) + '/mese</b></button>' }).join('') });
+    var tot = r2(l.reduce(function(t, f){ return t + fixMonth(f) }, 0));
+    el.innerHTML = (h || '<div class="empty">' + ic('coin') + '<div>Affitti, utenze, internet, commercialista, assicurazioni: inseriscili una volta e vengono contati ogni mese</div></div>') +
+      (l.length ? '<div class="sum" style="margin-top:12px"><span>Totale <b>' + eur(tot) + '</b> al mese</span></div>' : '') + '<button class="btn gold" id="fadd">' + ic('plus') + 'Nuovo costo fisso</button>';
+    el.querySelectorAll('[data-f]').forEach(function(e){ e.onclick = function(){ openFixedEdit(e.dataset.f) } });
+    $('#fadd', el).onclick = function(){ openFixedEdit() };
+  } });
+}
+function openFixedEdit(id){
+  var f = id ? JSON.parse(JSON.stringify(DB.get('fixed', id))) : { name:'', house:'', amt:0, freq:'m' };
+  openPage({ title: id ? 'Modifica costo fisso' : 'Nuovo costo fisso', build:function(el){
+    el.innerHTML = '<span class="lbl" style="margin-top:0">Nome</span><input id="fn" maxlength="30" placeholder="Affitto, luce, internet..." value="' + esc(f.name) + '">' +
+      '<span class="lbl">Di chi</span><select id="fh">' + hOpts(f.house, 'Ditta (generale)') + '</select>' +
+      '<div class="row2"><div><span class="lbl">Importo €</span><input id="fa" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0,00" value="' + (f.amt || '') + '"></div><div><span class="lbl">Ogni</span><div class="qr" id="ff">' + [['m','Mese'],['y','Anno']].map(function(x){ return '<button data-k="' + x[0] + '"' + (f.freq === x[0] ? ' class="on"' : '') + '>' + x[1] + '</button>' }).join('') + '</div></div></div>' +
+      '<div class="err" id="fe"></div><button class="btn gold" id="fs">Salva</button>' + (id ? '<button class="btn red" id="fdl">' + ic('trash') + 'Elimina</button>' : '');
+    el.querySelectorAll('#ff button').forEach(function(b){ b.onclick = function(){ f.freq = b.dataset.k; el.querySelectorAll('#ff button').forEach(function(x){ x.classList.toggle('on', x === b) }); buzz() } });
+    $('#fs', el).onclick = function(){
+      f.name = $('#fn', el).value.trim(); f.house = $('#fh', el).value; f.amt = parseFloat($('#fa', el).value) || 0;
+      if (!f.name) return $('#fe', el).textContent = 'Scrivi il nome'; if (f.amt <= 0) return $('#fe', el).textContent = 'Scrivi l\'importo';
+      DB.put('fixed', f); buzz(25); toast('Costo fisso salvato'); back(); refreshAll();
+    };
+    if (id) $('#fdl', el).onclick = function(){ confirmDo('Eliminare ' + f.name + '?', 'Non verrà più contato nei mesi.', 'Elimina', function(){ DB.del('fixed', id); back(); refreshAll() }) };
+  } });
+}
+
+// ---------- manutenzione ----------
+function maintRow(m){ var h = DB.house(m.house) || {};
+  return '<button class="ev" data-mt="' + m.id + '"><span class="dot" style="background:' + (h.color || '#888') + '"></span><div class="tt"><b>' + esc(m.desc || 'Intervento') + '</b><small>' + esc(h.name || '?') + ' · ' + fd(m.d) + (m.who ? ' · ' + esc(cName(m.who)) : '') + (+m.cost ? ' · ' + eur(m.cost) : '') + '</small></div><span class="k ' + (m.done ? 'ok' : 'pu') + '">' + (m.done ? 'FATTO' : 'DA FARE') + '</span></button>' }
+function bindMt(el){ el.querySelectorAll('[data-mt]').forEach(function(e){ e.onclick = function(){ openMaint(e.dataset.mt) } }) }
+function openMaints(hid){
+  openPage({ title: hid ? 'Manutenzione · ' + ((DB.house(hid) || {}).name || '') : 'Manutenzione', build:function(el){
+    var l = DB.all('maint').filter(function(m){ return hid ? m.house === hid : (!S.sel || m.house === S.sel) }).sort(function(a, b){ return a.d < b.d ? 1 : -1 });
+    var todo = l.filter(function(m){ return !m.done }).reverse(), done = l.filter(function(m){ return m.done });
+    el.innerHTML = (todo.length ? '<div class="sec">Da fare</div>' + todo.map(maintRow).join('') : '') + (done.length ? '<div class="sec">Storico</div>' + done.map(maintRow).join('') : '') +
+      (l.length ? '' : '<div class="empty">' + ic('tool') + '<div>Nessun intervento: qui tieni guasti, riparazioni e il loro storico per casa</div></div>') +
+      '<button class="btn gold" id="mtadd">' + ic('plus') + 'Nuovo intervento</button>';
+    bindMt(el);
+    $('#mtadd', el).onclick = function(){ openMaint(null, { house: hid || S.sel || '' }) };
+  } });
+}
+function openMaint(id, pre){
+  var m = id ? JSON.parse(JSON.stringify(DB.get('maint', id))) : Object.assign({ house:'', d:today(), who:'', desc:'', cost:0, done:false, photos:[] }, pre || {});
+  if (!m.house && DB.houses().length) m.house = DB.houses()[0].id;
+  if (!m.who && !id){ var mm = DB.contacts().find(function(c){ return c.role === 'man' }); if (mm) m.who = mm.id }
+  openPage({ title: id ? 'Intervento' : 'Nuovo intervento', build:function(el){
+    var l = DB.contacts().slice().sort(function(a, c){ return (a.role === 'man' ? 0 : 1) - (c.role === 'man' ? 0 : 1) || a.name.localeCompare(c.name) });
+    el.innerHTML = '<span class="lbl" style="margin-top:0">Casa</span><select id="mh">' + DB.houses().map(function(h){ return '<option value="' + h.id + '"' + (h.id === m.house ? ' selected' : '') + '>' + esc(h.name) + '</option>' }).join('') + '</select>' +
+      '<span class="lbl">Cosa c\'è da fare / cosa è stato fatto</span><textarea id="mde" rows="3" placeholder="Es. perdita lavandino bagno">' + esc(m.desc) + '</textarea>' +
+      '<div class="row2"><div><span class="lbl">Data</span><input id="md" type="date" value="' + m.d + '"></div><div><span class="lbl">Costo €</span><input id="mc" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0,00" value="' + (m.cost || '') + '"></div></div>' +
+      '<span class="lbl">Manutentore</span><select id="mw"><option value="">Nessuno</option>' + l.map(function(c){ return '<option value="' + c.id + '"' + (c.id === m.who ? ' selected' : '') + '>' + esc(c.name) + (c.role !== 'man' ? ' (' + roleName(c.role).toLowerCase() + ')' : '') + '</option>' }).join('') + '</select>' +
+      '<div class="mb" style="margin-top:8px"><button class="btn" id="mcall">' + ic('phone') + 'Chiama</button><button class="btn wa" id="mwa">' + ic('chat') + 'WhatsApp</button><button class="btn" id="mnew">' + ic('plus') + 'Contatto</button></div>' +
+      '<label class="chk"><input type="checkbox" id="mdn"' + (m.done ? ' checked' : '') + '>Intervento fatto</label>' +
+      '<div class="sec">Foto</div><div class="docs" id="mph">' + (m.photos||[]).map(function(x){ return '<button data-ph="' + x.id + '">' + ic('doc') + '<span>' + esc(x.name) + '</span></button>' }).join('') + '<button class="ad" id="mpa">' + ic('plus') + '<span>Aggiungi</span></button></div><input type="file" id="mpf" accept="image/*" multiple hidden>' +
+      '<div class="err" id="me"></div><button class="btn gold" id="ms" style="margin-top:18px">Salva</button>' + (id ? '<button class="btn red" id="mdl">' + ic('trash') + 'Elimina</button>' : '');
+    function read(){ m.house = $('#mh', el).value; m.desc = $('#mde', el).value.trim(); m.d = $('#md', el).value || today(); m.cost = parseFloat($('#mc', el).value) || 0; m.who = $('#mw', el).value; m.done = $('#mdn', el).checked }
+    function who(){ var c = DB.contact($('#mw', el).value); if (!c || !c.phone){ toast(c ? 'Manca il telefono di ' + c.name : 'Scegli il manutentore'); return null } return c }
+    $('#mcall', el).onclick = function(){ var c = who(); if (c) openExt('tel:' + c.phone.replace(/\s/g, '')) };
+    $('#mwa', el).onclick = function(){ var c = who(); if (!c) return; read(); var h = DB.house(m.house) || {}; openExt('https://wa.me/' + waNum(c.phone) + '?text=' + encodeURIComponent('Ciao ' + c.name.split(' ')[0] + ', avrei bisogno di un intervento a ' + (h.name || '') + (h.addr ? ' (' + h.addr + ')' : '') + ': ' + m.desc)) };
+    $('#mnew', el).onclick = function(){ read(); openContactEdit(null, { role:'man' }, function(nc){ m.who = nc.id }) };
+    el.querySelectorAll('[data-ph]').forEach(function(e){
+      var x = m.photos.find(function(q){ return q.id === e.dataset.ph });
+      FS.get(x.id).then(function(bl){ if (bl){ var im = document.createElement('img'); im.src = URL.createObjectURL(bl); e.appendChild(im) } }).catch(function(){});
+      e.onclick = function(){ dialog({ title:x.name, html:'<img id="phv" style="width:100%;border-radius:10px">', buttons:[{ t:'Elimina', cls:'red', fn:function(){ read(); m.photos = m.photos.filter(function(q){ return q.id !== x.id }); FS.del(x.id).catch(function(){}); if (id) DB.put('maint', m); setTimeout(refreshAll, 60) } }, { t:'Chiudi' }] });
+        FS.get(x.id).then(function(bl){ if (bl) $('#phv').src = URL.createObjectURL(bl) }) };
+    });
+    $('#mpa', el).onclick = function(){ $('#mpf', el).click() };
+    $('#mpf', el).onchange = function(){ read(); var fs = Array.prototype.slice.call(this.files); toast('Salvataggio foto...');
+      Promise.all(fs.map(function(f){ return shrink(f).then(function(bl){ var k = 'f' + Date.now().toString(36) + Math.random().toString(36).slice(2,5); return FS.put(k, bl).then(function(){ return { id:k, name:f.name.replace(/\.[^.]+$/, '').slice(0, 30) || 'Foto', type:bl.type } }) }) }))
+        .then(function(a){ m.photos = (m.photos||[]).concat(a); if (id) DB.put('maint', m); buzz(25); refreshAll() }).catch(function(){ toast('Impossibile salvare la foto') });
+    };
+    $('#ms', el).onclick = function(){ read(); if (!m.house) return $('#me', el).textContent = 'Prima aggiungi una casa'; if (!m.desc) return $('#me', el).textContent = 'Descrivi l\'intervento';
+      DB.put('maint', m); buzz(25); toast('Intervento salvato'); back(); refreshAll() };
+    if (id) $('#mdl', el).onclick = function(){ confirmDo('Eliminare l\'intervento?', m.desc, 'Elimina', function(){ (m.photos||[]).forEach(function(x){ FS.del(x.id).catch(function(){}) }); DB.del('maint', id); back(); refreshAll() }) };
+  } });
+}
+
 // ---------- sezioni barra in basso ----------
 function openSection(k){
+  if (k === 'mat') return openMats(); if (k === 'spe') return openSpese();
   var T = { mov:'Movimenti', mat:'Materiali', spe:'Spese e conteggi', arc:'Archivio' };
   openPage({ title:T[k], build:function(el){
     var t = today(), bk = visBk(), h = '';
@@ -983,9 +1222,9 @@ function openSection(k){
 // ---------- menu ----------
 function openMenu(){
   openPage({ title:'Menu', build:function(el){
-    var it = [['prof','user','Profilo utente',DB.set().user||''],['case','home','Gestione case',DB.houses().length + ' case'],['pul','broom','Pulizie',cleansDue() + ' nei prossimi 7 giorni'],['rub','users','Rubrica',DB.contacts().length + ' contatti'],['msg','chat','Messaggi rapidi',msgs().length + ' modelli'],['set','gear','Impostazioni',''],['bak','cloud','Backup dati',''],['upd','refresh','Verifica aggiornamenti','Versione ' + APPV],['dl','download','Scarica app','Ultima APK da GitHub'],['info','info','Informazioni','']];
+    var it = [['prof','user','Profilo utente',DB.set().user||''],['case','home','Gestione case',DB.houses().length + ' case'],['pul','broom','Pulizie',cleansDue() + ' nei prossimi 7 giorni'],['rub','users','Rubrica',DB.contacts().length + ' contatti'],['mats','mat','Materiali',shopList().length + ' da comprare'],['spe','spe','Spese e conteggi',''],['fix','coin','Costi fissi',DB.all('fixed').length + ' voci']].concat(opt('f_man') ? [['man','tool','Manutenzione',DB.all('maint').filter(function(m){ return !m.done }).length + ' da fare']] : []).concat([['msg','chat','Messaggi rapidi',msgs().length + ' modelli'],['set','gear','Impostazioni',''],['bak','cloud','Backup dati',''],['upd','refresh','Verifica aggiornamenti','Versione ' + APPV],['dl','download','Scarica app','Ultima APK da GitHub'],['info','info','Informazioni','']]);
     el.innerHTML = it.map(function(x){ return '<button class="li" data-m="' + x[0] + '">' + ic(x[1]) + '<div class="tt"><b>' + x[2] + '</b>' + (x[3] ? '<small>' + esc(x[3]) + '</small>' : '') + '</div><span class="go">' + ic('right') + '</span></button>' }).join('');
-    el.querySelectorAll('[data-m]').forEach(function(e){ e.onclick = function(){ ({ prof:openProfile, pul:function(){ openCleans() }, rub:openContacts, msg:openMsgs, case:openHouses, set:openSettings, bak:openBackup, upd:function(){ checkUpdate(true) }, dl:downloadApp, info:openInfo })[e.dataset.m]() } });
+    el.querySelectorAll('[data-m]').forEach(function(e){ e.onclick = function(){ ({ prof:openProfile, pul:function(){ openCleans() }, rub:openContacts, mats:openMats, spe:function(){ openSpese() }, fix:openFixed, man:function(){ openMaints() }, msg:openMsgs, case:openHouses, set:openSettings, bak:openBackup, upd:function(){ checkUpdate(true) }, dl:downloadApp, info:openInfo })[e.dataset.m]() } });
   } });
 }
 function openProfile(){
@@ -1001,11 +1240,12 @@ function openSettings(){
     el.innerHTML = sw('vib', 'Vibrazione al tocco', opt('vib')) + sw('autoupd', 'Avviso automatico aggiornamenti', opt('autoupd')) +
       '<div class="free" style="margin-top:6px">La vista del calendario (anno, mese, settimana) resta quella che hai usato per ultima.</div>' +
       '<div class="sec">Notifiche rapide nella finestra principale</div>' + sw('nq', 'Mostra sotto il calendario', on) +
-      (on ? [['nq_in','Arrivi (check-in)'],['nq_out','Partenze (check-out)'],['nq_pul','Pulizie dopo le partenze'],['nq_sal','Saldi da incassare (alla scadenza)'],['nq_tax','Tassa di soggiorno da riscuotere'],['nq_msg','Messaggi da inviare']].map(function(x){ return sw(x[0], x[1], opt(x[0]), 1) }).join('') +
+      (on ? [['nq_in','Arrivi (check-in)'],['nq_out','Partenze (check-out)'],['nq_pul','Pulizie dopo le partenze'],['nq_sal','Saldi da incassare (alla scadenza)'],['nq_tax','Tassa di soggiorno da riscuotere'],['nq_msg','Messaggi da inviare'],['nq_mat','Materiali da comprare']].map(function(x){ return sw(x[0], x[1], opt(x[0]), 1) }).join('') +
         '<div class="sw sub"><span>Giorni</span><div class="seg" id="nqd">' + [[1,'Oggi'],[2,'+1'],[3,'3'],[7,'7']].map(function(x){ return '<button data-n="' + x[0] + '"' + (x[0] === nd ? ' class="on"' : '') + '>' + x[1] + '</button>' }).join('') + '</div></div>'
       : '<div class="free">Se spente, il calendario si allunga e occupa tutto lo spazio.</div>') +
+      '<div class="sec">Sezioni</div>' + sw('f_man', 'Manutenzione', opt('f_man')) +
       '<div class="sec">Prove</div><button class="btn" id="demo">' + ic('home') + 'Carica dati di prova</button><button class="btn red" id="wipe">' + ic('trash') + 'Cancella tutti i dati</button>';
-    $('#demo', el).onclick = function(){ confirmDo('Caricare i dati di prova?', '10 case con prenotazioni da due mesi fa a tre mesi avanti. I dati attuali verranno sostituiti.', 'Carica', function(){ DB.restore(JSON.stringify(demoData())); S.sel = null; S.cur = today(); toast('Dati di prova caricati'); refreshAll(); setTimeout(function(){ if (STACK.length) back(STACK.length) }, 350) }) };
+    $('#demo', el).onclick = function(){ confirmDo('Caricare i dati di prova?', '10 case con prenotazioni, addetti, materiali, spese e interventi di prova. I dati attuali verranno sostituiti.', 'Carica', function(){ DB.restore(JSON.stringify(demoData())); S.sel = null; S.cur = today(); toast('Dati di prova caricati'); refreshAll(); setTimeout(function(){ if (STACK.length) back(STACK.length) }, 350) }) };
     $('#wipe', el).onclick = function(){ confirmDo('Cancellare tutti i dati?', 'Case e prenotazioni verranno eliminate. Non si può annullare.', 'Cancella', function(){ DB.restore(JSON.stringify({ houses:[], bookings:[], settings:DB.set() })); S.sel = null; toast('Dati cancellati'); refreshAll() }) };
     el.querySelectorAll('.sw[data-k]').forEach(function(e){ e.onclick = function(){ var k = e.dataset.k, v = !opt(k); DB.set(k, v); $('.tg', e).classList.toggle('on', v); buzz(); if (k.slice(0,2) === 'nq') refreshAll() } });
     el.querySelectorAll('#nqd button').forEach(function(b){ b.onclick = function(){ buzz(); DB.set('nqDays', +b.dataset.n); refreshAll() } });
@@ -1052,7 +1292,13 @@ function demoData(){
       d = addD(co, Math.floor(rnd()*rnd()*9));
     }
   });
-  return { houses:houses, bookings:bookings, settings:DB.set(), rev:0 };
+  var contacts = [{ id:'c1', name:'Maria Bianchi', phone:'3331234567', role:'pul', note:'' }, { id:'c2', name:'Lucia Ferri', phone:'3337654321', role:'pul', note:'Solo mattina' }, { id:'c3', name:'Gino Idraulico', phone:'3339876543', role:'man', note:'' }, { id:'c4', name:'Ingrosso Pulito', phone:'0612345678', role:'for', note:'' }];
+  houses.forEach(function(h, i){ h.cleaner = i < 5 ? 'c1' : 'c2'; h.cleanCost = [35,40,30,45,50][i % 5] });
+  var cleans = {}; bookings.forEach(function(b){ if (b.co < today()) cleans[b.id] = { done:b.co, used:{ mt0:1, mt2:1, mt3:2, mt4:1, mt5:2, mt6:6 } } });
+  var fixed = [{ id:'f1', name:'Commercialista', house:'', amt:1200, freq:'y' }, { id:'f2', name:'Software e telefono', house:'', amt:45, freq:'m' }].concat(houses.slice(0, 4).map(function(h, i){ return { id:'fh' + i, name:'Utenze', house:h.id, amt:[90,110,75,130][i], freq:'m' } }));
+  var maint = [{ id:'m1', house:houses[0].id, d:addD(today(), -20), who:'c3', desc:'Perdita sotto il lavandino del bagno', cost:85, done:true, photos:[] }, { id:'m2', house:houses[2].id, d:addD(today(), 3), who:'c3', desc:'Caldaia da controllare', cost:0, done:false, photos:[] }];
+  var exps = [{ id:'x1', d:addD(today(), -5), cat:'mat', house:'', amt:64.5, note:'Prodotti pulizia' }, { id:'x2', d:addD(today(), -2), cat:'altro', house:houses[1].id, amt:30, note:'Lavanderia tende' }];
+  return { houses:houses, bookings:bookings, settings:DB.set(), contacts:contacts, cleans:cleans, mats:baseMats(), fixed:fixed, maint:maint, exps:exps, rev:0 };
 }
 
 // ---------- aggiornamenti ----------

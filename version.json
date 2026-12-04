@@ -1,5 +1,5 @@
 {
-  "version": "0.4.0",
+  "version": "0.5.0",
   "native": 2,
-  "notes": "Pulizie e Rubrica: ogni check-out crea la sua pulizia con cambio in giornata in evidenza, addetto (anche predefinito per casa), avviso WhatsApp/SMS modificabile, note e segna come fatta. Rubrica con ruoli, chiamata e WhatsApp diretti."
+  "notes": "Materiali (giacenze, soglie, lista della spesa, acquisti), materiali usati e costo nelle pulizie, Spese e conteggi per mese e per casa con costi fissi, Manutenzione con interventi, manutentori e foto."
 }
