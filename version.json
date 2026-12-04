@@ -1,5 +1,5 @@
 {
-  "version": "0.5.0",
+  "version": "0.6.0",
   "native": 2,
-  "notes": "Materiali (giacenze, soglie, lista della spesa, acquisti), materiali usati e costo nelle pulizie, Spese e conteggi per mese e per casa con costi fissi, Manutenzione con interventi, manutentori e foto."
+  "notes": "Tema Notte: in Impostazioni scegli Chiaro, Notte o Automatico (segue il telefono)."
 }

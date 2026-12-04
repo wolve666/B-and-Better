@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script>
-var APPV = '0.5.0', NATIVE = 2;
+var APPV = '0.6.0', NATIVE = 2;
 var RAW = 'https://raw.githubusercontent.com/wolve666/b-and-better/main/';
 var APK_URL = 'https://github.com/wolve666/b-and-better/releases/latest/download/BandBetter.apk';
 function vcmp(a, b){ a = String(a).split('.').map(Number); b = String(b).split('.').map(Number);
@@ -137,6 +137,10 @@ nav svg.n{width:34px;height:34px}
 .sec{font-size:12px;color:var(--gold);text-transform:uppercase;letter-spacing:.8px;margin:18px 2px 8px;font-weight:600}
 .sec:first-child{margin-top:4px}
 .ev{display:flex;align-items:center;gap:10px;padding:11px 12px;background:var(--bg2);border-radius:12px;margin-bottom:7px;width:100%;text-align:left}
+body.dark{--bg:#0F1726;--bg2:#1A2438;--card:#26324A;--line:rgba(232,236,245,.12);--tx:#E8ECF5;--tx2:#A9B3C7;--tx3:#7A859C;--gold2:#8C6B2C;--today:#3A3020;--btn:#2E4A86;color-scheme:dark}
+body.dark .seg button.on{background:var(--gold);color:#0F1726}body.dark #toast{color:#0F1726}
+body.dark nav svg [stroke="#0E2550"],body.dark #gearArc path,body.dark #barL{stroke:#E8ECF5}body.dark #barF{fill:var(--card)}
+body.dark .chk input{accent-color:var(--gold)}body.dark .hs svg.hh{stroke:#05080f}
 .mnav{display:flex;align-items:center;justify-content:space-between;margin:0 0 10px}.mnav b{font-size:17px;text-transform:capitalize}
 .stat.pos b{color:var(--green)}.stat.neg b{color:var(--red)}
 .ev .k.pu{background:rgba(122,106,216,.16);color:#6A5AC8}.ev .k.tu{background:rgba(224,137,46,.18);color:#B8620F}.ev .k.ok{background:rgba(76,191,138,.18);color:var(--green)}
@@ -334,7 +338,7 @@ var OLDCOL = ['#d9ae55','#4cc3a4','#ef8a68','#9b8cf0','#ec7fa6','#8fcc5a','#5aa9
 var COLORS = ['#2FA88F','#6BA83A','#E06B42','#7A6AD8','#D9578A','#D9A12E','#3A86D9','#E0892E','#D64545','#2BB0C2','#9AAE2E','#7D8597'];
 // i colori delle case create con il tema scuro passano alla nuova tavolozza
 DB.houses().forEach(function(h){ var k = OLDCOL.indexOf(h.color); if (k >= 0){ h.color = COLORS[k]; DB.saveHouse(h) } });
-var DEF = { vib:true, autoupd:true, nq:false, nq_in:true, nq_out:true, nq_pul:true, nq_sal:true, nq_tax:false, nq_msg:true, nq_mat:true, nqDays:2, f_man:true };
+var DEF = { vib:true, autoupd:true, nq:false, nq_in:true, nq_out:true, nq_pul:true, nq_sal:true, nq_tax:false, nq_msg:true, nq_mat:true, nqDays:2, f_man:true, theme:'l' };
 // ---------- dati: migrazione, pagamenti, messaggi ----------
 function mig(d){
   d.settings = d.settings || {};
@@ -400,7 +404,14 @@ function opt(k){ var v = DB.set()[k]; return v === undefined ? DEF[k] : v }
 function hcol(id){ var h = DB.house(id); return h ? h.color : '#888' }
 function visBk(){ return DB.bookings().filter(function(b){ return !S.sel || b.house === S.sel }) }
 
+function applyTheme(){
+  var t = opt('theme'), dk = t === 'd' || (t === 'a' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+  document.body.classList.toggle('dark', dk);
+  var m = document.querySelector('meta[name=theme-color]'); if (m) m.setAttribute('content', dk ? '#0F1726' : '#ffffff');
+}
+if (window.matchMedia) try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function(){ if (opt('theme') === 'a') applyTheme() }) } catch(e){}
 function render(){
+  applyTheme();
   var st = DB.set();
   $('#user').textContent = st.user ? st.user : '';
   $('#ver').innerHTML = 'v' + APPV + ' ' + ic('refresh');
@@ -1237,7 +1248,7 @@ function openSettings(){
   openPage({ title:'Impostazioni', build:function(el){
     var st = DB.set();
     var on = opt('nq'), nd = opt('nqDays');
-    el.innerHTML = sw('vib', 'Vibrazione al tocco', opt('vib')) + sw('autoupd', 'Avviso automatico aggiornamenti', opt('autoupd')) +
+    el.innerHTML = '<div class="sw" style="cursor:default"><span>Tema</span><div class="seg" id="thm">' + [['l','Chiaro'],['d','Notte'],['a','Auto']].map(function(x){ return '<button data-t="' + x[0] + '"' + (opt('theme') === x[0] ? ' class="on"' : '') + '>' + x[1] + '</button>' }).join('') + '</div></div>' + sw('vib', 'Vibrazione al tocco', opt('vib')) + sw('autoupd', 'Avviso automatico aggiornamenti', opt('autoupd')) +
       '<div class="free" style="margin-top:6px">La vista del calendario (anno, mese, settimana) resta quella che hai usato per ultima.</div>' +
       '<div class="sec">Notifiche rapide nella finestra principale</div>' + sw('nq', 'Mostra sotto il calendario', on) +
       (on ? [['nq_in','Arrivi (check-in)'],['nq_out','Partenze (check-out)'],['nq_pul','Pulizie dopo le partenze'],['nq_sal','Saldi da incassare (alla scadenza)'],['nq_tax','Tassa di soggiorno da riscuotere'],['nq_msg','Messaggi da inviare'],['nq_mat','Materiali da comprare']].map(function(x){ return sw(x[0], x[1], opt(x[0]), 1) }).join('') +
@@ -1247,6 +1258,7 @@ function openSettings(){
       '<div class="sec">Prove</div><button class="btn" id="demo">' + ic('home') + 'Carica dati di prova</button><button class="btn red" id="wipe">' + ic('trash') + 'Cancella tutti i dati</button>';
     $('#demo', el).onclick = function(){ confirmDo('Caricare i dati di prova?', '10 case con prenotazioni, addetti, materiali, spese e interventi di prova. I dati attuali verranno sostituiti.', 'Carica', function(){ DB.restore(JSON.stringify(demoData())); S.sel = null; S.cur = today(); toast('Dati di prova caricati'); refreshAll(); setTimeout(function(){ if (STACK.length) back(STACK.length) }, 350) }) };
     $('#wipe', el).onclick = function(){ confirmDo('Cancellare tutti i dati?', 'Case e prenotazioni verranno eliminate. Non si può annullare.', 'Cancella', function(){ DB.restore(JSON.stringify({ houses:[], bookings:[], settings:DB.set() })); S.sel = null; toast('Dati cancellati'); refreshAll() }) };
+    el.querySelectorAll('#thm button').forEach(function(e){ e.onclick = function(){ DB.set('theme', e.dataset.t); buzz(); refreshAll() } });
     el.querySelectorAll('.sw[data-k]').forEach(function(e){ e.onclick = function(){ var k = e.dataset.k, v = !opt(k); DB.set(k, v); $('.tg', e).classList.toggle('on', v); buzz(); if (k.slice(0,2) === 'nq') refreshAll() } });
     el.querySelectorAll('#nqd button').forEach(function(b){ b.onclick = function(){ buzz(); DB.set('nqDays', +b.dataset.n); refreshAll() } });
   } });
