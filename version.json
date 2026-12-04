@@ -1,5 +1,5 @@
 {
-  "version": "0.3.0",
+  "version": "0.4.0",
   "native": 2,
-  "notes": "Scheda prenotazione nuova: incassi flessibili con scadenza del saldo, tassa calcolata e modificabile, orari di check-in/out, documenti degli ospiti, messaggi WhatsApp/SMS con messaggi rapidi modificabili."
+  "notes": "Pulizie e Rubrica: ogni check-out crea la sua pulizia con cambio in giornata in evidenza, addetto (anche predefinito per casa), avviso WhatsApp/SMS modificabile, note e segna come fatta. Rubrica con ruoli, chiamata e WhatsApp diretti."
 }

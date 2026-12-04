@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script>
-var APPV = '0.3.0', NATIVE = 2;
+var APPV = '0.4.0', NATIVE = 2;
 var RAW = 'https://raw.githubusercontent.com/wolve666/b-and-better/main/';
 var APK_URL = 'https://github.com/wolve666/b-and-better/releases/latest/download/BandBetter.apk';
 function vcmp(a, b){ a = String(a).split('.').map(Number); b = String(b).split('.').map(Number);
@@ -137,6 +137,7 @@ nav svg.n{width:34px;height:34px}
 .sec{font-size:12px;color:var(--gold);text-transform:uppercase;letter-spacing:.8px;margin:18px 2px 8px;font-weight:600}
 .sec:first-child{margin-top:4px}
 .ev{display:flex;align-items:center;gap:10px;padding:11px 12px;background:var(--bg2);border-radius:12px;margin-bottom:7px;width:100%;text-align:left}
+.ev .k.pu{background:rgba(122,106,216,.16);color:#6A5AC8}.ev .k.tu{background:rgba(224,137,46,.18);color:#B8620F}.ev .k.ok{background:rgba(76,191,138,.18);color:var(--green)}
 .ev .k{font-size:11px;font-weight:700;padding:3px 7px;border-radius:6px;flex:none}
 .ev .k.in{background:rgba(76,191,138,.18);color:var(--green)}.ev .k.out{background:rgba(229,96,79,.16);color:var(--red)}.ev .k.st{background:var(--line);color:var(--tx2)}
 .ev .tt{flex:1;min-width:0}.ev .tt b{display:block}.ev .tt small{color:var(--tx2);font-size:12px}
@@ -295,7 +296,13 @@ var DB = (function(){
     bookings: function(){ return d.bookings },
     booking: function(i){ return d.bookings.find(function(b){ return b.id === i }) },
     saveBooking: function(b){ if (!b.id){ b.id = id(); b.created = Date.now(); d.bookings.push(b) } else { var i = d.bookings.findIndex(function(x){ return x.id === b.id }); d.bookings[i] = b } save(); return b },
-    delBooking: function(i){ d.bookings = d.bookings.filter(function(b){ return b.id !== i }); save() },
+    delBooking: function(i){ d.bookings = d.bookings.filter(function(b){ return b.id !== i }); delete d.cleans[i]; save() },
+    clean: function(i){ return JSON.parse(JSON.stringify(d.cleans[i] || {})) },
+    saveClean: function(i, c){ d.cleans[i] = c; save() },
+    contacts: function(){ return d.contacts },
+    contact: function(i){ return i ? d.contacts.find(function(c){ return c.id === i }) : null },
+    saveContact: function(c){ if (!c.id){ c.id = id(); d.contacts.push(c) } else { var i = d.contacts.findIndex(function(x){ return x.id === c.id }); d.contacts[i] = c } save(); return c },
+    delContact: function(i){ d.contacts = d.contacts.filter(function(c){ return c.id !== i }); Object.keys(d.cleans).forEach(function(k){ if (d.cleans[k].who === i) delete d.cleans[k].who }); d.houses.forEach(function(h){ if (h.cleaner === i) h.cleaner = '' }); save() },
     set: function(k, v){ if (k === undefined) return d.settings; d.settings[k] = v; save() },
     dump: function(){ return JSON.stringify({ app:'B&Better', v:APPV, at:new Date().toISOString(), data:d }) },
     restore: function(txt){ var o = JSON.parse(txt); o = o.data || o; if (!o.houses || !o.bookings) throw 0; d = o; d.settings = d.settings || {}; mig(d); save() }
@@ -331,6 +338,7 @@ function mig(d){
     delete b.deposit; b.docs = b.docs || [];
   });
   if (!d.settings.msgs) d.settings.msgs = defMsgs();
+  d.contacts = d.contacts || []; d.cleans = d.cleans || {};
 }
 function defMsgs(){ return [
   { id:'m1', name:'Conferma', when:'', text:'Ciao {nome}! La tua prenotazione presso {casa} dal {arrivo} al {partenza} ({notti} notti, {ospiti} ospiti) è confermata. Totale {totale}, ancora da saldare {saldo}. A presto!' },
@@ -415,17 +423,17 @@ function renderNq(){
       if (opt('nq_msg')) msgs().forEach(function(m){ if (m.when && whenDate(b, m.when) === s && !(b.sent && b.sent[m.id])) out.push([lab, b, 'pu', 'MESSAGGIO', '<b>' + esc(m.name) + '</b> a ' + esc(b.guest), m.id]) });
       if (b.co === s){
         if (opt('nq_out')) out.push([lab, b, 'out', 'PARTENZA', '<b>' + esc(b.guest) + '</b> · ' + esc(hn)]);
-        if (opt('nq_pul')){
-          var turn = DB.bookings().some(function(o){ return o.house === b.house && o.ci === s && o.id !== b.id });
-          out.push([lab, b, 'pu', 'PULIZIA', '<b>' + esc(hn) + '</b>' + (turn ? ' · cambio in giornata' : '')]);
+        if (opt('nq_pul') && !DB.clean(b.id).done){
+          var nx = nextArr(b), w = cName(cleanWho(b));
+          out.push([lab, b, 'pu', 'PULIZIA', '<b>' + esc(hn) + '</b>' + (nx && nx.ci === s ? ' · cambio in giornata' : '') + ' · ' + (w ? esc(w) : 'da assegnare'), null, 1]);
         }
       }
     });
   }
   el.innerHTML = '<div class="h">' + (days === 1 ? 'Oggi' : days === 2 ? 'Oggi e domani' : 'Prossimi ' + days + ' giorni') + '</div>' +
-    (out.length ? out.map(function(r){ return '<button class="r" data-b="' + r[1].id + '"' + (r[5] ? ' data-msg="' + r[5] + '"' : '') + '><span class="dot" style="background:' + hcol(r[1].house) + '"></span><span class="w ' + r[2] + '">' + r[3] + '</span><span class="tx">' + (days > 1 ? r[0] + ' · ' : '') + r[4] + '</span></button>' }).join('')
+    (out.length ? out.map(function(r){ return '<button class="r" ' + (r[6] ? 'data-cl' : 'data-b') + '="' + r[1].id + '"' + (r[5] ? ' data-msg="' + r[5] + '"' : '') + '><span class="dot" style="background:' + hcol(r[1].house) + '"></span><span class="w ' + r[2] + '">' + r[3] + '</span><span class="tx">' + (days > 1 ? r[0] + ' · ' : '') + r[4] + '</span></button>' }).join('')
       : '<div class="none">Nessuna scadenza</div>');
-  bindEv(el);
+  bindEv(el); bindCl(el);
   el.querySelectorAll('[data-msg]').forEach(function(e){ e.onclick = function(){ openMsg(e.dataset.b, e.dataset.msg) } });
 }
 function renderMonth(){
@@ -601,6 +609,7 @@ function openBooking(id){
       : du < -0.004 ? kv('Da restituire', eur(-du)).replace('class="kv"', 'class="kv big rt"') : kv('Saldato', '✓').replace('class="kv"', 'class="kv big ok"');
     el.innerHTML = '<div class="bkh"><div class="av" style="background:' + hcol(b.house) + '">' + esc(ini) + '</div><div class="tt"><b>' + esc(b.guest) + '</b><small>' + (b.phone ? esc(b.phone) + ' · ' : '') + b.guests + ' ospiti</small></div><span class="chip"><span class="dot" style="background:' + hcol(b.house) + '"></span>' + esc(h.name || '?') + '</span></div>' +
       '<div class="sec">Soggiorno</div><div class="card">' + kv('Check-in', fd(b.ci, true) + ' · ' + tin(b)) + kv('Check-out', fd(b.co, true) + ' · ' + tout(b)) + kv('Durata', n + (n === 1 ? ' notte' : ' notti')) + '</div>' +
+      '<button class="pay" id="bkCl"><div class="tt">Pulizia dopo la partenza<small>' + (cName(cleanWho(b)) ? esc(cName(cleanWho(b))) : 'Da assegnare') + '</small></div><b>' + (DB.clean(id).done ? 'Fatta ✓' : 'Da fare') + '</b></button>' +
       '<div class="sec">Pagamenti</div><div class="card">' + kv('Soggiorno', eur(b.price)) + kv('Tassa di soggiorno', eur(bkTax(b))) + kv('Totale', eur(bkTot(b))) + kv('Incassato', eur(bkPaid(b))) + st + '</div>' +
       (b.pays||[]).slice().sort(function(a, c){ return a.d < c.d ? -1 : 1 }).map(function(x){ return '<button class="pay" data-p="' + x.id + '"><div class="tt">' + fd(x.d) + ' · ' + methName(x.m) + (x.tax ? ' · tassa' : '') + (x.note ? '<small>' + esc(x.note) + '</small>' : '') + '</div><b>' + eur(x.amt) + '</b></button>' }).join('') +
       '<button class="btn sm" id="bkP">' + ic('plus') + 'Incasso</button>' +
@@ -610,6 +619,7 @@ function openBooking(id){
       '<button class="btn" id="bkE" style="margin-top:22px">' + ic('edit') + 'Modifica</button><button class="btn red" id="bkD">' + ic('trash') + 'Elimina</button>';
     $('#bkE', el).onclick = $('#bkEd', p).onclick = function(){ openAdd({ id:id }) };
     $('#bkP', el).onclick = function(){ openPay(id) };
+    $('#bkCl', el).onclick = function(){ openClean(id) };
     el.querySelectorAll('[data-p]').forEach(function(e){ e.onclick = function(){ openPay(id, e.dataset.p) } });
     $('#bkA', el).onclick = function(){ $('#bkF', el).click() };
     $('#bkF', el).onchange = function(){ addDocs(id, Array.prototype.slice.call(this.files)) };
@@ -754,10 +764,10 @@ function openHouse(id){
     var now = bk.find(function(b){ return b.ci <= t && t < b.co }), next = bk.filter(function(b){ return b.ci > t }).sort(function(a, b){ return a.ci < b.ci ? -1 : 1 })[0];
     el.innerHTML = '<div class="li" style="background:' + h.color + ';color:#fff">' + ic('home') + '<div class="tt"><b>' + esc(h.name) + '</b><small style="color:rgba(255,255,255,.85)">' + esc(h.addr || 'Nessun indirizzo') + '</small></div></div>' +
       '<div class="sum" style="margin:0 0 14px">' + (now ? '<span>Ora: <b>' + esc(now.guest) + '</b> fino al ' + fd(now.co) + '</span>' : '<span><b>Libera</b> oggi</span>') + (next ? '<span>Prossimo arrivo: <b>' + fd(next.ci) + '</b></span>' : '') + '</div>' +
-      '<div class="grid2">' + [['pren','cal','Prenotazioni',bk.filter(function(b){ return b.co >= t }).length + ' in arrivo'],['add','plus','Nuovo check-in',''],['osp','users','Ospiti','in arrivo'],['pul','broom','Pulizie','in arrivo'],['tax','coin','Tassa soggiorno',h.tax ? eur(h.tax) + ' a notte' : 'da impostare'],['set','gear','Impostazioni casa','']].map(function(x){ return '<button class="tile" data-t="' + x[0] + '">' + ic(x[1]) + x[2] + (x[3] ? '<small>' + x[3] + '</small>' : '') + '</button>' }).join('') + '</div>';
+      '<div class="grid2">' + [['pren','cal','Prenotazioni',bk.filter(function(b){ return b.co >= t }).length + ' in arrivo'],['add','plus','Nuovo check-in',''],['osp','users','Ospiti','in arrivo'],['pul','broom','Pulizie',bk.filter(function(b){ return b.co >= t && !DB.clean(b.id).done }).length + ' da fare'],['tax','coin','Tassa soggiorno',h.tax ? eur(h.tax) + ' a notte' : 'da impostare'],['set','gear','Impostazioni casa','']].map(function(x){ return '<button class="tile" data-t="' + x[0] + '">' + ic(x[1]) + x[2] + (x[3] ? '<small>' + x[3] + '</small>' : '') + '</button>' }).join('') + '</div>';
     el.querySelectorAll('.tile').forEach(function(e){ e.onclick = function(){
       var k = e.dataset.t;
-      if (k === 'pren') openHouseBookings(id); else if (k === 'add') openAdd({ house:id }); else if (k === 'set' || k === 'tax') openHouseEdit(id); else toast('Sezione in arrivo nelle prossime versioni');
+      if (k === 'pren') openHouseBookings(id); else if (k === 'add') openAdd({ house:id }); else if (k === 'set' || k === 'tax') openHouseEdit(id); else if (k === 'pul') openCleans(id); else toast('Sezione in arrivo nelle prossime versioni');
     } });
   } });
 }
@@ -779,10 +789,11 @@ function openHouseEdit(id){
       '<div class="row2"><div><span class="lbl">Check-in dalle</span><input id="hti" type="time" value="' + (h.tin || '15:00') + '"></div><div><span class="lbl">Check-out entro le</span><input id="hto" type="time" value="' + (h.tout || '10:00') + '"></div></div>' +
       '<span class="lbl">Link indicazioni per gli ospiti (video o PDF)</span><input id="hli" type="url" inputmode="url" placeholder="https://..." value="' + esc(h.info) + '">' +
       '<div class="row2"><div><span class="lbl">Tassa soggiorno €/persona/notte</span><input id="ht" type="number" min="0" step="0.01" inputmode="decimal" value="' + (h.tax||'') + '" placeholder="0,00"></div><div><span class="lbl">Max notti tassate</span><input id="hm" type="number" min="0" step="1" inputmode="numeric" value="' + (h.taxMax||'') + '" placeholder="nessun limite"></div></div>' +
+      '<span class="lbl">Addetto pulizie predefinito</span><select id="hcl">' + cOpts(h.cleaner, 'Nessuno') + '</select>' +
       '<div class="err" id="herr"></div><button class="btn gold" id="hs">Salva</button>' + (id ? '<button class="btn red" id="hd">' + ic('trash') + 'Elimina casa</button>' : '');
     el.querySelectorAll('.colors button').forEach(function(e){ e.onclick = function(){ h.color = e.dataset.c; el.querySelectorAll('.colors button').forEach(function(x){ x.classList.toggle('on', x === e) }) } });
     $('#hs', el).onclick = function(){
-      h.name = $('#hn', el).value.trim(); h.addr = $('#ha', el).value.trim(); h.tax = parseFloat($('#ht', el).value) || 0; h.taxMax = parseInt($('#hm', el).value) || 0; h.tin = $('#hti', el).value || '15:00'; h.tout = $('#hto', el).value || '10:00'; h.info = $('#hli', el).value.trim();
+      h.name = $('#hn', el).value.trim(); h.addr = $('#ha', el).value.trim(); h.tax = parseFloat($('#ht', el).value) || 0; h.taxMax = parseInt($('#hm', el).value) || 0; h.tin = $('#hti', el).value || '15:00'; h.tout = $('#hto', el).value || '10:00'; h.info = $('#hli', el).value.trim(); h.cleaner = $('#hcl', el).value;
       if (!h.name) return $('#herr', el).textContent = 'Dai un nome alla casa';
       var saved = DB.saveHouse(h); buzz(25); toast(id ? 'Casa aggiornata' : 'Casa aggiunta');
       if (!id){ S.sel = saved.id } back(); refreshAll();
@@ -799,6 +810,142 @@ function openHouses(){
     el.querySelectorAll('[data-u]').forEach(function(e){ e.onclick = function(){ DB.moveHouse(e.dataset.u, -1); refreshAll() } });
     el.querySelectorAll('[data-dn]').forEach(function(e){ e.onclick = function(){ DB.moveHouse(e.dataset.dn, 1); refreshAll() } });
     $('#hAdd', el).onclick = function(){ openHouseEdit() };
+  } });
+}
+
+// ---------- pulizie ----------
+function nextArr(b){ return DB.bookings().filter(function(o){ return o.house === b.house && o.id !== b.id && o.ci >= b.co }).sort(function(a, c){ return a.ci < c.ci ? -1 : 1 })[0] }
+function cleanWho(b){ var c = DB.clean(b.id), h = DB.house(b.house) || {}; return c.who !== undefined ? c.who : (h.cleaner || '') }
+function cName(i){ var x = DB.contact(i); return x ? x.name : '' }
+function cleansDue(){ var t = today(), e = addD(t, 7); return DB.bookings().filter(function(b){ return b.co >= t && b.co <= e && !DB.clean(b.id).done }).length }
+function cleanRow(b){
+  var c = DB.clean(b.id), h = DB.house(b.house) || {}, n = nextArr(b), turn = n && n.ci === b.co, w = cName(cleanWho(b));
+  return '<button class="ev" data-cl="' + b.id + '"><span class="dot" style="background:' + hcol(b.house) + '"></span><div class="tt"><b>' + esc(h.name || '?') + '</b><small>' + fd(b.co) + ' dalle ' + tout(b) + ' · ' + (turn ? 'arrivo alle ' + tin(n) : n ? 'prossimo arrivo ' + fd(n.ci) : 'nessun arrivo') + ' · ' + (w ? esc(w) : 'da assegnare') + '</small></div><span class="k ' + (c.done ? 'ok' : turn ? 'tu' : 'pu') + '">' + (c.done ? 'FATTA' : turn ? 'CAMBIO' : 'DA FARE') + '</span></button>';
+}
+function bindCl(el){ el.querySelectorAll('[data-cl]').forEach(function(e){ e.onclick = function(){ openClean(e.dataset.cl) } }) }
+function openCleans(hid){
+  openPage({ title: hid ? 'Pulizie · ' + ((DB.house(hid) || {}).name || '') : 'Pulizie', build:function(el){
+    var t = today(), all = DB.bookings().filter(function(b){ return hid ? b.house === hid : (!S.sel || b.house === S.sel) });
+    var by = function(a, c){ return a.co < c.co ? -1 : a.co > c.co ? 1 : 0 };
+    var todo = all.filter(function(b){ return !DB.clean(b.id).done && b.co >= addD(t, -7) && b.co <= addD(t, 30) }).sort(by);
+    var late = todo.filter(function(b){ return b.co < t }), up = todo.filter(function(b){ return b.co >= t });
+    var done = all.filter(function(b){ return DB.clean(b.id).done && b.co >= addD(t, -30) }).sort(by).reverse().slice(0, 30);
+    var h = late.length ? '<div class="sec">In ritardo</div>' + late.map(cleanRow).join('') : '', last = '';
+    up.forEach(function(b){ if (b.co !== last){ last = b.co; h += '<div class="sec">' + (b.co === t ? 'Oggi' : b.co === addD(t,1) ? 'Domani' : fd(b.co, true)) + '</div>' } h += cleanRow(b) });
+    if (!todo.length) h += '<div class="empty">' + ic('broom') + '<div>Nessuna pulizia da fare nei prossimi 30 giorni</div></div>';
+    if (done.length) h += '<div class="sec">Fatte negli ultimi 30 giorni</div>' + done.map(cleanRow).join('');
+    el.innerHTML = h + '<div class="free" style="margin-top:12px">Ogni check-out crea da solo la sua pulizia. ' + (S.sel && !hid ? 'Mostro solo la casa selezionata nel calendario.' : '') + '</div>';
+    bindCl(el);
+  } });
+}
+function cleanMsg(b){
+  var h = DB.house(b.house) || {}, n = nextArr(b), ct = DB.contact(cleanWho(b)), c = DB.clean(b.id);
+  return 'Ciao' + (ct ? ' ' + ct.name.split(' ')[0] : '') + ', pulizia a ' + (h.name || '') + (h.addr ? ' (' + h.addr + ')' : '') + ' ' + fd(b.co, true) + ': la casa è libera dalle ' + tout(b) + '. ' +
+    (n ? (n.ci === b.co ? 'Cambio in giornata: i nuovi ospiti arrivano alle ' + tin(n) : 'Prossimo arrivo ' + fd(n.ci, true) + ' alle ' + tin(n)) + ' (' + (n.guests || 1) + ' ospiti).' : 'Nessun nuovo arrivo per ora.') +
+    (c.note ? '\nNote: ' + c.note : '') + '\nGrazie!';
+}
+function cOpts(sel, none){
+  var l = DB.contacts().slice().sort(function(a, c){ return (a.role === 'pul' ? 0 : 1) - (c.role === 'pul' ? 0 : 1) || a.name.localeCompare(c.name) });
+  return '<option value="">' + none + '</option>' + l.map(function(c){ return '<option value="' + c.id + '"' + (c.id === sel ? ' selected' : '') + '>' + esc(c.name) + (c.role !== 'pul' ? ' (' + roleName(c.role).toLowerCase() + ')' : '') + '</option>' }).join('');
+}
+function openClean(bid){
+  openPage({ title:'Pulizia', build:function(el, p){
+    var b = DB.booking(bid); if (!b){ el.innerHTML = '<div class="empty">Prenotazione eliminata</div>'; return }
+    var h = DB.house(b.house) || {}, c = DB.clean(bid), n = nextArr(b), turn = n && n.ci === b.co, who = cleanWho(b);
+    $('h2', p).textContent = 'Pulizia · ' + (h.name || '');
+    el.innerHTML = '<div class="li" style="background:' + (h.color || '#888') + ';color:#fff">' + ic('broom') + '<div class="tt"><b>' + esc(h.name || '?') + '</b><small style="color:rgba(255,255,255,.85)">' + esc(h.addr || 'Nessun indirizzo') + '</small></div></div>' +
+      (turn ? '<div class="free" style="color:#B8620F;font-weight:700;font-size:13px;margin:0 0 10px">Cambio in giornata: i nuovi ospiti arrivano alle ' + tin(n) + '</div>' : '') +
+      '<div class="card">' + kv('Giorno', fd(b.co, true)) + kv('Casa libera dalle', tout(b)) + kv('Ospite in partenza', b.guest || '') +
+        (n ? kv('Prossimo arrivo', fd(n.ci, true) + ' · ' + tin(n)) + kv('Ospiti in arrivo', String(n.guests || 1)) : kv('Prossimo arrivo', 'nessuno in programma')) + (c.done ? kv('Fatta il', fd(c.done)) : '') + '</div>' +
+      '<div class="sec">Addetto</div><select id="cw">' + cOpts(who, 'Da assegnare') + '</select>' + (c.who === undefined && who ? '<div class="free">Addetto predefinito della casa</div>' : '') +
+      '<button class="btn sm" id="cnew">' + ic('plus') + 'Nuovo contatto</button>' +
+      '<div class="sec">Avviso all\'addetto (modificabile)</div><textarea id="ct" rows="6">' + esc(cleanMsg(b)) + '</textarea>' +
+      '<div class="mb" style="margin-top:10px"><button class="btn wa" id="cwa">' + ic('chat') + 'WhatsApp</button><button class="btn sms" id="csm">' + ic('chat') + 'SMS</button><button class="btn" id="cca">' + ic('phone') + 'Chiama</button></div>' +
+      (c.sent ? '<div class="free">Avvisato ' + fd(c.sent, true) + '</div>' : '') +
+      '<div class="sec">Note</div><textarea id="cn" rows="3" placeholder="Es. cambiare le tende, manca il detersivo">' + esc(c.note || '') + '</textarea>' +
+      '<button class="btn' + (c.done ? '' : ' gold') + '" id="cdo" style="margin-top:18px">' + ic(c.done ? 'refresh' : 'broom') + (c.done ? 'Riapri la pulizia' : 'Segna come fatta') + '</button>' +
+      '<button class="btn" id="cbk">' + ic('cal') + 'Apri la prenotazione</button>';
+    function upd(f){ var x = DB.clean(bid); f(x); DB.saveClean(bid, x) }
+    $('#cw', el).onchange = function(){ var v = this.value; upd(function(x){ x.who = v }); refreshAll() };
+    $('#cn', el).onchange = function(){ var v = this.value.trim(); upd(function(x){ if (v) x.note = v; else delete x.note }) };
+    $('#cnew', el).onclick = function(){ openContactEdit(null, { role:'pul' }, function(nc){ upd(function(x){ x.who = nc.id }) }) };
+    function send(k){
+      var ct = DB.contact(cleanWho(DB.booking(bid))); if (!ct) return toast('Scegli prima l\'addetto');
+      if (!ct.phone) return toast('Manca il telefono di ' + ct.name);
+      var txt = $('#ct', el).value.trim();
+      if (k !== 'tel'){ if (!txt) return toast('Scrivi il messaggio'); upd(function(x){ x.sent = today() }); refreshAll() }
+      openExt(k === 'tel' ? 'tel:' + ct.phone.replace(/\s/g, '') : k === 'wa' ? 'https://wa.me/' + waNum(ct.phone) + '?text=' + encodeURIComponent(txt) : 'sms:' + ct.phone.replace(/\s/g, '') + '?body=' + encodeURIComponent(txt));
+    }
+    $('#cwa', el).onclick = function(){ send('wa') };
+    $('#csm', el).onclick = function(){ send('sms') };
+    $('#cca', el).onclick = function(){ send('tel') };
+    $('#cdo', el).onclick = function(){
+      var was = !!c.done; upd(function(x){ if (was) delete x.done; else x.done = today() }); buzz(25);
+      toast(was ? 'Pulizia riaperta' : 'Pulizia fatta'); if (!was) back(); refreshAll();
+    };
+    $('#cbk', el).onclick = function(){ openBooking(bid) };
+  } });
+}
+
+// ---------- rubrica ----------
+var ROLES = [['pul','Pulizie','Addetti pulizie'],['man','Manutentore','Manutentori'],['for','Fornitore','Fornitori'],['alt','Altro','Altri contatti']];
+function roleName(k){ var r = ROLES.find(function(x){ return x[0] === k }); return r ? r[1] : 'Altro' }
+function openContacts(){
+  var q = '';
+  openPage({ title:'Rubrica', build:function(el){
+    el.innerHTML = '<input id="rq" type="search" placeholder="Cerca nome o telefono" value="' + esc(q) + '"><div id="rl"></div><button class="btn gold" id="radd">' + ic('plus') + 'Nuovo contatto</button>';
+    function list(){
+      var ql = q.toLowerCase(), cs = DB.contacts().filter(function(c){ return !ql || (c.name + ' ' + (c.phone||'')).toLowerCase().indexOf(ql) >= 0 }), h = '';
+      ROLES.forEach(function(r){
+        var l = cs.filter(function(c){ return (c.role || 'alt') === r[0] }).sort(function(a, c){ return a.name.localeCompare(c.name) });
+        if (l.length) h += '<div class="sec">' + r[2] + '</div>' + l.map(function(c){ return '<div class="li">' + ic('user') + '<button class="tt" data-c="' + c.id + '" style="text-align:left"><b>' + esc(c.name) + '</b><small>' + esc(c.phone || 'nessun telefono') + '</small></button>' +
+          (c.phone ? '<button class="ibtn" data-tel="' + esc(c.phone) + '" aria-label="Chiama">' + ic('phone') + '</button><button class="ibtn" data-wa="' + esc(c.phone) + '" aria-label="WhatsApp">' + ic('chat') + '</button>' : '') + '</div>' }).join('');
+      });
+      $('#rl', el).innerHTML = h || '<div class="empty">' + ic('users') + '<div>' + (q ? 'Nessun contatto trovato' : 'Aggiungi addetti alle pulizie, manutentori e fornitori') + '</div></div>';
+      el.querySelectorAll('[data-c]').forEach(function(e){ e.onclick = function(){ openContact(e.dataset.c) } });
+      el.querySelectorAll('[data-tel]').forEach(function(e){ e.onclick = function(){ openExt('tel:' + e.dataset.tel.replace(/\s/g, '')) } });
+      el.querySelectorAll('[data-wa]').forEach(function(e){ e.onclick = function(){ openExt('https://wa.me/' + waNum(e.dataset.wa)) } });
+    }
+    $('#rq', el).oninput = function(){ q = this.value.trim(); list() };
+    $('#radd', el).onclick = function(){ openContactEdit() };
+    list();
+  } });
+}
+function openContact(id){
+  openPage({ title:'', action:'<button class="ibtn" id="ctEd" aria-label="Modifica">' + ic('edit') + '</button>', build:function(el, p){
+    var c = DB.contact(id); if (!c){ el.innerHTML = '<div class="empty">Contatto eliminato</div>'; return }
+    $('h2', p).textContent = c.name;
+    var t = today(), cl = DB.bookings().filter(function(b){ return cleanWho(b) === id && !DB.clean(b.id).done && b.co >= addD(t, -7) }).sort(function(a, b){ return a.co < b.co ? -1 : 1 });
+    var hs = DB.houses().filter(function(h){ return h.cleaner === id });
+    el.innerHTML = '<div class="card">' + kv('Ruolo', roleName(c.role)) + kv('Telefono', c.phone || '—') + '</div>' +
+      (c.note ? '<div style="white-space:pre-wrap;margin-top:10px;user-select:text;-webkit-user-select:text">' + esc(c.note) + '</div>' : '') +
+      '<div class="mb" style="margin-top:14px"><button class="btn" id="kc">' + ic('phone') + 'Chiama</button><button class="btn wa" id="kw">' + ic('chat') + 'WhatsApp</button><button class="btn sms" id="ks">' + ic('chat') + 'SMS</button></div>' +
+      (hs.length ? '<div class="sec">Addetto predefinito di</div><div class="free" style="font-size:14px;color:var(--tx)">' + hs.map(function(h){ return '<span class="dot" style="display:inline-block;width:9px;height:9px;border-radius:50%;background:' + h.color + '"></span> ' + esc(h.name) }).join(' &nbsp; ') + '</div>' : '') +
+      (cl.length || c.role === 'pul' ? '<div class="sec">Pulizie assegnate</div>' + (cl.length ? cl.map(cleanRow).join('') : '<div class="free">Nessuna pulizia da fare</div>') : '') +
+      '<button class="btn" id="ke" style="margin-top:22px">' + ic('edit') + 'Modifica</button><button class="btn red" id="kd">' + ic('trash') + 'Elimina</button>';
+    bindCl(el);
+    function ph(){ if (!c.phone){ toast('Manca il numero di telefono'); return '' } return c.phone.replace(/\s/g, '') }
+    $('#kc', el).onclick = function(){ var n = ph(); if (n) openExt('tel:' + n) };
+    $('#kw', el).onclick = function(){ if (ph()) openExt('https://wa.me/' + waNum(c.phone)) };
+    $('#ks', el).onclick = function(){ var n = ph(); if (n) openExt('sms:' + n) };
+    $('#ke', el).onclick = $('#ctEd', p).onclick = function(){ openContactEdit(id) };
+    $('#kd', el).onclick = function(){ confirmDo('Eliminare ' + c.name + '?', 'Le sue pulizie torneranno da assegnare.', 'Elimina', function(){ DB.delContact(id); toast('Contatto eliminato'); back(); refreshAll() }) };
+  } });
+}
+function openContactEdit(id, pre, cb){
+  var c = id ? JSON.parse(JSON.stringify(DB.contact(id))) : Object.assign({ name:'', phone:'', role:'pul', note:'' }, pre || {});
+  openPage({ title: id ? 'Modifica contatto' : 'Nuovo contatto', build:function(el){
+    el.innerHTML = '<span class="lbl" style="margin-top:0">Nome</span><input id="kn" maxlength="30" placeholder="Maria Rossi" value="' + esc(c.name) + '">' +
+      '<span class="lbl">Telefono</span><input id="kp" type="tel" inputmode="tel" placeholder="333 1234567" value="' + esc(c.phone) + '">' +
+      '<span class="lbl">Ruolo</span><select id="kr">' + ROLES.map(function(r){ return '<option value="' + r[0] + '"' + (r[0] === c.role ? ' selected' : '') + '>' + r[1] + '</option>' }).join('') + '</select>' +
+      '<span class="lbl">Note</span><textarea id="kno" rows="3" placeholder="Es. disponibile solo la mattina">' + esc(c.note) + '</textarea>' +
+      '<div class="err" id="kerr"></div><button class="btn gold" id="ksv">Salva</button>';
+    $('#ksv', el).onclick = function(){
+      c.name = $('#kn', el).value.trim(); c.phone = $('#kp', el).value.trim(); c.role = $('#kr', el).value; c.note = $('#kno', el).value.trim();
+      if (!c.name) return $('#kerr', el).textContent = 'Scrivi il nome';
+      var sv = DB.saveContact(c); buzz(25); toast(id ? 'Contatto aggiornato' : 'Contatto aggiunto');
+      if (cb) cb(sv); back(); refreshAll();
+    };
   } });
 }
 
@@ -836,9 +983,9 @@ function openSection(k){
 // ---------- menu ----------
 function openMenu(){
   openPage({ title:'Menu', build:function(el){
-    var it = [['prof','user','Profilo utente',DB.set().user||''],['case','home','Gestione case',DB.houses().length + ' case'],['msg','chat','Messaggi rapidi',msgs().length + ' modelli'],['set','gear','Impostazioni',''],['bak','cloud','Backup dati',''],['upd','refresh','Verifica aggiornamenti','Versione ' + APPV],['dl','download','Scarica app','Ultima APK da GitHub'],['info','info','Informazioni','']];
+    var it = [['prof','user','Profilo utente',DB.set().user||''],['case','home','Gestione case',DB.houses().length + ' case'],['pul','broom','Pulizie',cleansDue() + ' nei prossimi 7 giorni'],['rub','users','Rubrica',DB.contacts().length + ' contatti'],['msg','chat','Messaggi rapidi',msgs().length + ' modelli'],['set','gear','Impostazioni',''],['bak','cloud','Backup dati',''],['upd','refresh','Verifica aggiornamenti','Versione ' + APPV],['dl','download','Scarica app','Ultima APK da GitHub'],['info','info','Informazioni','']];
     el.innerHTML = it.map(function(x){ return '<button class="li" data-m="' + x[0] + '">' + ic(x[1]) + '<div class="tt"><b>' + x[2] + '</b>' + (x[3] ? '<small>' + esc(x[3]) + '</small>' : '') + '</div><span class="go">' + ic('right') + '</span></button>' }).join('');
-    el.querySelectorAll('[data-m]').forEach(function(e){ e.onclick = function(){ ({ prof:openProfile, msg:openMsgs, case:openHouses, set:openSettings, bak:openBackup, upd:function(){ checkUpdate(true) }, dl:downloadApp, info:openInfo })[e.dataset.m]() } });
+    el.querySelectorAll('[data-m]').forEach(function(e){ e.onclick = function(){ ({ prof:openProfile, pul:function(){ openCleans() }, rub:openContacts, msg:openMsgs, case:openHouses, set:openSettings, bak:openBackup, upd:function(){ checkUpdate(true) }, dl:downloadApp, info:openInfo })[e.dataset.m]() } });
   } });
 }
 function openProfile(){
