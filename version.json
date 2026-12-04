@@ -1,5 +1,5 @@
 {
-  "version": "0.2.7",
+  "version": "0.3.0",
   "native": 2,
-  "notes": "Nuova APK: barra di sistema Android visibile, nuova icona, finestra del + staccata dai bordi e sopra la barra inferiore."
+  "notes": "Scheda prenotazione nuova: incassi flessibili con scadenza del saldo, tassa calcolata e modificabile, orari di check-in/out, documenti degli ospiti, messaggi WhatsApp/SMS con messaggi rapidi modificabili."
 }

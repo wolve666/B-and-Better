@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script>
-var APPV = '0.2.7', NATIVE = 2;
+var APPV = '0.3.0', NATIVE = 2;
 var RAW = 'https://raw.githubusercontent.com/wolve666/b-and-better/main/';
 var APK_URL = 'https://github.com/wolve666/b-and-better/releases/latest/download/BandBetter.apk';
 function vcmp(a, b){ a = String(a).split('.').map(Number); b = String(b).split('.').map(Number);
@@ -155,6 +155,28 @@ nav svg.n{width:34px;height:34px}
 .dlg h3{margin:0 0 8px;font-size:18px}.dlg p{margin:0;color:var(--tx2)}
 .dlg .bt{display:flex;gap:10px;margin-top:16px}.dlg .bt .btn{margin-top:0}
 .dlg img{width:64px;height:64px;border-radius:16px;display:block;margin:0 auto 12px}
+.bkh{display:flex;align-items:center;gap:12px;margin:2px 0 4px}
+.av{width:46px;height:46px;border-radius:50%;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px;flex:none}
+.bkh .tt{flex:1;min-width:0}.bkh .tt b{display:block;font-size:17px;user-select:text;-webkit-user-select:text}.bkh .tt small{color:var(--tx2);font-size:12px}
+.bkh .chip{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:6px 10px;border-radius:20px;background:var(--bg2);color:var(--tx);flex:none;max-width:42%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bkh .chip .dot{width:9px;height:9px}
+.card{background:var(--bg2);border-radius:12px;padding:2px 12px}
+.card .kv{padding:9px 0}.card .kv:last-child{border-bottom:0}
+.kv.big b{font-size:17px}.kv.due b{color:var(--red)}.kv.ok b{color:var(--green)}.kv.rt b{color:#b7791f}
+.pay{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:10px 12px;background:var(--bg);border:1px solid var(--line);border-radius:10px;margin-top:6px}
+.pay .tt{flex:1;min-width:0}.pay .tt small{display:block;color:var(--tx2);font-size:12px}.pay>b{font-weight:700}
+.btn.sm{padding:10px;font-size:14px}
+.docs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.docs button{aspect-ratio:1;border-radius:10px;background:var(--bg2);overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:10px;color:var(--tx2);padding:4px;position:relative}
+.docs button svg.i{width:22px;height:22px}.docs img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.docs .ad{border:1.5px dashed var(--tx3);background:var(--bg);color:var(--tx)}
+.docs span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mb{display:grid;grid-template-columns:1fr 1fr;gap:8px}.mb .btn{margin-top:0}
+.btn.wa{background:#1FA855;color:#fff}.btn.sms{background:var(--btn);color:#fff}.btn.lnk{background:var(--today)}
+.qr{display:flex;flex-wrap:wrap;gap:6px}.qr button{padding:8px 12px;border-radius:10px;background:var(--bg2);font-size:13px;font-weight:600}.qr button.on{background:var(--btn);color:#fff}
+.phs{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.phs button{font-family:monospace;font-size:12px;background:var(--today);border-radius:6px;padding:5px 8px}
+.chk{display:flex;align-items:center;gap:10px;margin-top:12px;font-size:14px}.chk input{width:20px;height:20px;padding:0;accent-color:#0E2550;flex:none}
+.dlg .db{max-height:62vh;overflow-y:auto}.dlg .lbl:first-child{margin-top:0}
+.docv img{width:100%;border-radius:12px;display:block}
 #toast{position:absolute;left:50%;bottom:calc(var(--nav) + var(--safe-b) + 80px);transform:translate(-50%,20px);background:var(--tx);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:.25s;z-index:90;pointer-events:none;white-space:nowrap}
 #toast.in{opacity:1;transform:translate(-50%,0)}
 </style>
@@ -226,6 +248,8 @@ var IC = {
   broom:'<path d="M14 4l6 6"/><path d="M17 7l-7 7"/><path d="M10 14l-6 6h6l3-3z"/>',
   coin:'<circle cx="12" cy="12" r="9"/><path d="M15 9.5a3 3 0 00-5.5 1M9 14.5a3 3 0 005.5-1M8 11h5M8 13h5"/>',
   key:'<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M15 8l2 2"/>',
+  chat:'<path d="M4 5h16v11H10l-6 4z"/>',
+  doc:'<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/>',
   phone:'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2"/>'
 };
 function ic(n){ return '<svg class="i" viewBox="0 0 24 24">' + (IC[n]||'') + '</svg>' }
@@ -259,6 +283,7 @@ var DB = (function(){
   var K = 'bb-data', d;
   try { d = JSON.parse(localStorage.getItem(K)) } catch(e){}
   if (!d || !d.houses) d = { houses:[], bookings:[], settings:{ view:'m', vib:true, autoupd:true }, rev:0 };
+  mig(d);
   function save(){ d.rev++; try{ localStorage.setItem(K, JSON.stringify(d)) }catch(e){ toast('Memoria piena: fai un backup') } }
   function id(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,6) }
   return {
@@ -273,7 +298,7 @@ var DB = (function(){
     delBooking: function(i){ d.bookings = d.bookings.filter(function(b){ return b.id !== i }); save() },
     set: function(k, v){ if (k === undefined) return d.settings; d.settings[k] = v; save() },
     dump: function(){ return JSON.stringify({ app:'B&Better', v:APPV, at:new Date().toISOString(), data:d }) },
-    restore: function(txt){ var o = JSON.parse(txt); o = o.data || o; if (!o.houses || !o.bookings) throw 0; d = o; d.settings = d.settings || {}; save() }
+    restore: function(txt){ var o = JSON.parse(txt); o = o.data || o; if (!o.houses || !o.bookings) throw 0; d = o; d.settings = d.settings || {}; mig(d); save() }
   };
 })();
 
@@ -293,7 +318,66 @@ var OLDCOL = ['#d9ae55','#4cc3a4','#ef8a68','#9b8cf0','#ec7fa6','#8fcc5a','#5aa9
 var COLORS = ['#2FA88F','#6BA83A','#E06B42','#7A6AD8','#D9578A','#D9A12E','#3A86D9','#E0892E','#D64545','#2BB0C2','#9AAE2E','#7D8597'];
 // i colori delle case create con il tema scuro passano alla nuova tavolozza
 DB.houses().forEach(function(h){ var k = OLDCOL.indexOf(h.color); if (k >= 0){ h.color = COLORS[k]; DB.saveHouse(h) } });
-var DEF = { vib:true, autoupd:true, nq:false, nq_in:true, nq_out:true, nq_pul:true, nq_sal:false, nq_tax:false, nqDays:2 };
+var DEF = { vib:true, autoupd:true, nq:false, nq_in:true, nq_out:true, nq_pul:true, nq_sal:true, nq_tax:false, nq_msg:true, nqDays:2 };
+// ---------- dati: migrazione, pagamenti, messaggi ----------
+function mig(d){
+  d.settings = d.settings || {};
+  (d.bookings || []).forEach(function(b){
+    if (!b.pays){
+      var cd = b.created ? iso(new Date(b.created)) : b.ci;
+      b.pays = (+b.deposit > 0) ? [{ id:'p' + b.id, d: cd < b.ci ? cd : b.ci, amt:+b.deposit, m:'', note:'Acconto' }] : [];
+      if (b.dueK === undefined) b.dueK = 'in';
+    }
+    delete b.deposit; b.docs = b.docs || [];
+  });
+  if (!d.settings.msgs) d.settings.msgs = defMsgs();
+}
+function defMsgs(){ return [
+  { id:'m1', name:'Conferma', when:'', text:'Ciao {nome}! La tua prenotazione presso {casa} dal {arrivo} al {partenza} ({notti} notti, {ospiti} ospiti) è confermata. Totale {totale}, ancora da saldare {saldo}. A presto!' },
+  { id:'m2', name:'Indicazioni', when:'b2', text:'Ciao {nome}! Ti aspettiamo {arrivo} dalle {ora} presso {casa}, {indirizzo}.\n\nQui trovi come arrivare e come funziona la casa: {indicazioni}\n\nPer qualsiasi cosa scrivimi pure.' },
+  { id:'m3', name:'Benvenuto', when:'in', text:'Benvenuto {nome}! Spero che il viaggio sia andato bene. Se ti serve qualcosa sono a disposizione.' },
+  { id:'m4', name:'Check-out domani', when:'o1', text:'Ciao {nome}, ti ricordo che domani il check-out è entro le {ora_out}. Lascia pure le chiavi dove le hai trovate. Grazie!' },
+  { id:'m5', name:'Recensione', when:'a1', text:'Grazie {nome} per aver scelto {casa}! Se ti sei trovato bene, una recensione ci aiuterebbe molto. A presto!' }
+] }
+var METH = [['cash','Contanti'],['bank','Bonifico'],['card','Carta'],['plat','Piattaforma'],['','Altro']];
+function methName(k){ var m = METH.find(function(x){ return x[0] === (k||'') }); return m ? m[1] : 'Altro' }
+var WHEN = [['','Nessun momento'],['b2','2 giorni prima dell\'arrivo'],['b1','Il giorno prima dell\'arrivo'],['in','Il giorno dell\'arrivo'],['o1','Il giorno prima della partenza'],['out','Il giorno della partenza'],['a1','Il giorno dopo la partenza']];
+function whenName(k){ var w = WHEN.find(function(x){ return x[0] === (k||'') }); return w ? w[1] : '' }
+function whenDate(b, w){ return ({ b2:addD(b.ci,-2), b1:addD(b.ci,-1), in:b.ci, o1:addD(b.co,-1), out:b.co, a1:addD(b.co,1) })[w] || '' }
+function bkTax(b){ return +b.tax || 0 }
+function bkTot(b){ return Math.round(((+b.price||0) + bkTax(b)) * 100) / 100 }
+function bkPaid(b, onlyTax){ return Math.round((b.pays||[]).reduce(function(t, p){ return t + (onlyTax === undefined || !!p.tax === onlyTax ? (+p.amt||0) : 0) }, 0) * 100) / 100 }
+function bkDue(b){ return Math.round((bkTot(b) - bkPaid(b)) * 100) / 100 }
+function dueDate(b){ return b.dueK === 'in' ? b.ci : b.dueK === 'out' ? b.co : b.dueK === 'date' ? (b.dueD || '') : '' }
+function tin(b){ var h = DB.house(b.house); return b.tin || (h && h.tin) || '15:00' }
+function tout(b){ var h = DB.house(b.house); return b.tout || (h && h.tout) || '10:00' }
+function msgs(){ return DB.set().msgs || [] }
+function msgVals(b){
+  var h = DB.house(b.house) || {};
+  return { nome:(b.guest||'').split(' ')[0], casa:h.name||'', indirizzo:h.addr||'', arrivo:fd(b.ci, true), partenza:fd(b.co, true), ora:tin(b), ora_out:tout(b),
+    notti:String(nights(b.ci, b.co)), ospiti:String(b.guests||1), totale:eur(bkTot(b)), saldo:eur(Math.max(0, bkDue(b))), tassa:eur(bkTax(b)), indicazioni:h.info||'' };
+}
+function fillMsg(t, b){ var v = msgVals(b); return String(t||'').replace(/\{(\w+)\}/g, function(m, k){ return k in v ? v[k] : m }) }
+function unfillMsg(t, b){
+  var v = msgVals(b); ['notti','ospiti'].forEach(function(k){ delete v[k] });
+  Object.keys(v).filter(function(k){ return v[k] && v[k].length > 2 }).sort(function(a, c){ return v[c].length - v[a].length }).forEach(function(k){ t = t.split(v[k]).join('{' + k + '}') });
+  return t;
+}
+function waNum(p){ var d = String(p||'').replace(/[^\d+]/g, ''); if (d.slice(0,2) === '00') d = d.slice(2); else if (d[0] === '+') d = d.slice(1); else if (/^3\d{8,9}$/.test(d)) d = '39' + d; return d }
+function openExt(u){ location.href = u }
+// ---------- documenti (IndexedDB) ----------
+var FS = (function(){
+  var dbp;
+  function db(){ return dbp || (dbp = new Promise(function(ok, ko){ var r = indexedDB.open('bb-files', 1); r.onupgradeneeded = function(){ r.result.createObjectStore('f') }; r.onsuccess = function(){ ok(r.result) }; r.onerror = function(){ ko(r.error) } })) }
+  function tx(mode, fn){ return db().then(function(d){ return new Promise(function(ok, ko){ var t = d.transaction('f', mode), r = fn(t.objectStore('f')); t.oncomplete = function(){ ok(r && r.result) }; t.onerror = function(){ ko(t.error) } }) }) }
+  return { put:function(k, v){ return tx('readwrite', function(s){ return s.put(v, k) }) }, get:function(k){ return tx('readonly', function(s){ return s.get(k) }) }, del:function(k){ return tx('readwrite', function(s){ return s.delete(k) }) } };
+})();
+function shrink(f){ return new Promise(function(ok){
+  if (!/^image\//.test(f.type)) return ok(f);
+  var u = URL.createObjectURL(f), im = new Image();
+  im.onload = function(){ var k = Math.min(1, 1600 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width*k); c.height = Math.round(im.height*k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u); c.toBlob(function(bl){ ok(bl || f) }, 'image/jpeg', .82) };
+  im.onerror = function(){ URL.revokeObjectURL(u); ok(f) }; im.src = u;
+}) }
 function opt(k){ var v = DB.set()[k]; return v === undefined ? DEF[k] : v }
 function hcol(id){ var h = DB.house(id); return h ? h.color : '#888' }
 function visBk(){ return DB.bookings().filter(function(b){ return !S.sel || b.house === S.sel }) }
@@ -323,11 +407,12 @@ function renderNq(){
       var h = DB.house(b.house), hn = h ? h.name : '?';
       if (b.ci === s){
         if (opt('nq_in')) out.push([lab, b, 'in', 'ARRIVO', '<b>' + esc(b.guest) + '</b> · ' + esc(hn) + ' · ' + b.guests + ' osp.']);
-        var sal = (+b.price||0) - (+b.deposit||0);
-        if (opt('nq_sal') && sal > 0) out.push([lab, b, 'mo', 'SALDO', '<b>' + eur(sal) + '</b> da ' + esc(b.guest) + ' · ' + esc(hn)]);
-        var tx = taxFor(h, b.guests, nights(b.ci, b.co));
+        var tx = Math.min(bkTax(b) - bkPaid(b, true), bkDue(b));
         if (opt('nq_tax') && tx > 0) out.push([lab, b, 'mo', 'TASSA', '<b>' + eur(tx) + '</b> da ' + esc(b.guest) + ' · ' + esc(hn)]);
       }
+      var du = bkDue(b), dd = dueDate(b);
+      if (opt('nq_sal') && du > 0 && dd && (dd === s || (i === 0 && dd < s && b.co >= addD(s, -7)))) out.push([dd < s ? 'Scaduto' : lab, b, dd < s ? 'out' : 'mo', 'SALDO', '<b>' + eur(du) + '</b> da ' + esc(b.guest) + ' · ' + esc(hn)]);
+      if (opt('nq_msg')) msgs().forEach(function(m){ if (m.when && whenDate(b, m.when) === s && !(b.sent && b.sent[m.id])) out.push([lab, b, 'pu', 'MESSAGGIO', '<b>' + esc(m.name) + '</b> a ' + esc(b.guest), m.id]) });
       if (b.co === s){
         if (opt('nq_out')) out.push([lab, b, 'out', 'PARTENZA', '<b>' + esc(b.guest) + '</b> · ' + esc(hn)]);
         if (opt('nq_pul')){
@@ -338,9 +423,10 @@ function renderNq(){
     });
   }
   el.innerHTML = '<div class="h">' + (days === 1 ? 'Oggi' : days === 2 ? 'Oggi e domani' : 'Prossimi ' + days + ' giorni') + '</div>' +
-    (out.length ? out.map(function(r){ return '<button class="r" data-b="' + r[1].id + '"><span class="dot" style="background:' + hcol(r[1].house) + '"></span><span class="w ' + r[2] + '">' + r[3] + '</span><span class="tx">' + (days > 1 ? r[0] + ' · ' : '') + r[4] + '</span></button>' }).join('')
+    (out.length ? out.map(function(r){ return '<button class="r" data-b="' + r[1].id + '"' + (r[5] ? ' data-msg="' + r[5] + '"' : '') + '><span class="dot" style="background:' + hcol(r[1].house) + '"></span><span class="w ' + r[2] + '">' + r[3] + '</span><span class="tx">' + (days > 1 ? r[0] + ' · ' : '') + r[4] + '</span></button>' }).join('')
       : '<div class="none">Nessuna scadenza</div>');
   bindEv(el);
+  el.querySelectorAll('[data-msg]').forEach(function(e){ e.onclick = function(){ openMsg(e.dataset.b, e.dataset.msg) } });
 }
 function renderMonth(){
   var c = pd(S.cur), y = c.getFullYear(), m = c.getMonth();
@@ -418,6 +504,7 @@ function openPage(o){
   p.innerHTML = '<div class="ph"><button class="ibtn" data-back aria-label="Indietro">' + ic('back') + '</button><h2></h2>' + (o.action || '') + '</div><div class="pb"></div>';
   $('h2', p).textContent = o.title;
   p._o = o; p.render = function(){ var b = $('.pb', p), sc = b.scrollTop; b.innerHTML = ''; o.build(b, p); b.scrollTop = sc };
+  if (!o.grow || STACK.length) p.style.zIndex = 41 + STACK.length;
   document.body.appendChild(p); p.render();
   $('[data-back]', p).onclick = function(){ history.back() };
   STACK.push(p); history.pushState({ bb: STACK.length }, '');
@@ -460,36 +547,47 @@ function openAdd(pre){
   pre = pre || {};
   var hs = DB.houses();
   if (!hs.length){ toast('Prima aggiungi una casa'); openHouseEdit(); return }
-  var b = pre.id ? JSON.parse(JSON.stringify(DB.booking(pre.id))) : { house: pre.house || S.sel || hs[0].id, ci: pre.ci || today(), co: addD(pre.ci || today(), 1), guests:2 };
+  var b = pre.id ? JSON.parse(JSON.stringify(DB.booking(pre.id))) : { house: pre.house || S.sel || hs[0].id, ci: pre.ci || today(), co: addD(pre.ci || today(), 1), guests:2, pays:[], docs:[], dueK:'in' };
   openPage({ title: b.id ? 'Modifica prenotazione' : 'Nuovo check-in / out', grow:true, build:function(el){
     el.innerHTML = '<span class="lbl" style="margin-top:0">Casa</span><div class="hchips">' + DB.houses().map(function(h){ return '<button data-h="' + h.id + '" class="' + (b.house === h.id ? 'on' : '') + '"><span class="dot" style="background:' + h.color + '"></span>' + esc(h.name) + '</button>' }).join('') + '</div>' +
       '<span class="lbl">Ospite</span><input id="fg" placeholder="Nome e cognome" value="' + esc(b.guest) + '">' +
       '<span class="lbl">Telefono</span><input id="fp" type="tel" placeholder="+39 333 1234567" value="' + esc(b.phone) + '">' +
       '<div class="row2"><div><span class="lbl">Check-in</span><input id="fci" type="date" value="' + b.ci + '"></div><div><span class="lbl">Check-out</span><input id="fco" type="date" value="' + b.co + '"></div></div>' +
-      '<div class="row2"><div><span class="lbl">Ospiti</span><input id="fn" type="number" min="1" step="1" inputmode="numeric" value="' + (b.guests||1) + '"></div><div><span class="lbl">Prezzo totale €</span><input id="fpr" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0,00" value="' + (b.price||'') + '"></div></div>' +
-      '<span class="lbl">Acconto ricevuto €</span><input id="fac" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0,00" value="' + (b.deposit||'') + '">' +
+      '<div class="row2"><div><span class="lbl">Arrivo dalle</span><input id="fti" type="time" value="' + tin(b) + '"></div><div><span class="lbl">Partenza entro le</span><input id="fto" type="time" value="' + tout(b) + '"></div></div>' +
+      '<div class="row2"><div><span class="lbl">Ospiti</span><input id="fn" type="number" min="1" step="1" inputmode="numeric" value="' + (b.guests||1) + '"></div><div><span class="lbl">Prezzo soggiorno €</span><input id="fpr" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0,00" value="' + (b.price||'') + '"></div></div>' +
+      '<span class="lbl">Tassa di soggiorno € <small id="ftxh" style="color:var(--tx3)"></small></span><input id="ftx" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0,00" value="' + (b.taxM ? b.tax : '') + '">' +
+      (b.id ? '' : '<span class="lbl">Acconto già ricevuto € (facoltativo)</span><input id="fac" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0,00">') +
+      '<span class="lbl">Scadenza del saldo</span><div class="qr" id="fdk">' + [['','Nessuna'],['in','All\'arrivo'],['out','Alla partenza'],['date','Data']].map(function(x){ return '<button data-k="' + x[0] + '"' + ((b.dueK||'') === x[0] ? ' class="on"' : '') + '>' + x[1] + '</button>' }).join('') + '</div>' +
+      '<input id="fdd" type="date" style="margin-top:8px;display:' + (b.dueK === 'date' ? 'block' : 'none') + '" value="' + (b.dueD || b.ci) + '">' +
       '<span class="lbl">Note</span><textarea id="fno" rows="2" placeholder="Orario di arrivo, richieste...">' + esc(b.notes) + '</textarea>' +
       '<div class="sum" id="fsum"></div><div class="err" id="ferr"></div><button class="btn gold" id="fsave">' + (b.id ? 'Salva modifiche' : 'Salva') + '</button>';
-    el.querySelectorAll('.hchips button').forEach(function(e){ e.onclick = function(){ b.house = e.dataset.h; el.querySelectorAll('.hchips button').forEach(function(x){ x.classList.toggle('on', x === e) }); upd() } });
-    function read(){ b.guest = $('#fg', el).value.trim(); b.phone = $('#fp', el).value.trim(); b.ci = $('#fci', el).value; b.co = $('#fco', el).value; b.guests = Math.max(1, parseInt($('#fn', el).value) || 1); b.price = parseFloat($('#fpr', el).value) || 0; b.deposit = parseFloat($('#fac', el).value) || 0; b.notes = $('#fno', el).value.trim() }
+    el.querySelectorAll('.hchips button').forEach(function(e){ e.onclick = function(){ b.house = e.dataset.h; el.querySelectorAll('.hchips button').forEach(function(x){ x.classList.toggle('on', x === e) }); var h = DB.house(b.house); $('#fti', el).value = h.tin || '15:00'; $('#fto', el).value = h.tout || '10:00'; upd() } });
+    el.querySelectorAll('#fdk button').forEach(function(e){ e.onclick = function(){ b.dueK = e.dataset.k; el.querySelectorAll('#fdk button').forEach(function(x){ x.classList.toggle('on', x === e) }); $('#fdd', el).style.display = b.dueK === 'date' ? 'block' : 'none'; buzz() } });
+    function read(){ b.guest = $('#fg', el).value.trim(); b.phone = $('#fp', el).value.trim(); b.ci = $('#fci', el).value; b.co = $('#fco', el).value; b.tin = $('#fti', el).value; b.tout = $('#fto', el).value; b.guests = Math.max(1, parseInt($('#fn', el).value) || 1); b.price = parseFloat($('#fpr', el).value) || 0; b.notes = $('#fno', el).value.trim(); b.dueD = $('#fdd', el).value }
     function upd(){
       read(); $('#ferr', el).textContent = '';
-      var n = b.ci && b.co ? nights(b.ci, b.co) : 0, h = DB.house(b.house);
-      b.tax = taxFor(h, b.guests, n);
-      $('#fsum', el).innerHTML = '<span>Notti <b>' + Math.max(0,n) + '</b></span>' + (b.price ? '<span>Saldo <b>' + eur(b.price - b.deposit) + '</b></span>' : '') + '<span>Tassa soggiorno <b>' + eur(b.tax) + '</b></span>';
+      var n = b.ci && b.co ? nights(b.ci, b.co) : 0, auto = taxFor(DB.house(b.house), b.guests, n), tv = $('#ftx', el).value;
+      b.taxM = tv !== '' && Math.abs(parseFloat(tv) - auto) > .001; b.tax = tv === '' ? auto : (parseFloat(tv) || 0);
+      $('#ftxh', el).textContent = b.taxM ? '(modificata, calcolo: ' + eur(auto) + ')' : '(calcolata: ' + eur(auto) + ')';
+      var ac = b.id ? 0 : (parseFloat(($('#fac', el) || {}).value) || 0);
+      $('#fsum', el).innerHTML = '<span>Notti <b>' + Math.max(0,n) + '</b></span><span>Totale <b>' + eur(bkTot(b)) + '</b></span><span>Da incassare <b>' + eur(bkDue(b) - ac) + '</b></span>';
     }
     $('#fci', el).onchange = function(){ if ($('#fco', el).value <= $('#fci', el).value) $('#fco', el).value = addD($('#fci', el).value, 1); upd() };
-    el.querySelectorAll('input').forEach(function(i){ i.addEventListener('input', upd) });
+    el.querySelectorAll('input,textarea').forEach(function(i){ i.addEventListener('input', upd) });
     upd();
     $('#fsave', el).onclick = function(){
       upd(); var e = $('#ferr', el);
       if (!b.house) return e.textContent = 'Scegli la casa';
       if (!b.guest) return e.textContent = 'Scrivi il nome dell\'ospite';
       if (!b.ci || !b.co || b.co <= b.ci) return e.textContent = 'Il check-out deve essere dopo il check-in';
+      if (b.dueK === 'date' && !b.dueD) return e.textContent = 'Scegli la data di scadenza del saldo';
       var clash = DB.bookings().find(function(x){ return x.house === b.house && x.id !== b.id && b.ci < x.co && b.co > x.ci });
       if (clash) return e.textContent = 'La casa è già occupata da ' + clash.guest + ' (' + fd(clash.ci) + ' – ' + fd(clash.co) + ')';
-      DB.saveBooking(b); buzz(25); toast(pre.id ? 'Prenotazione aggiornata' : 'Prenotazione salvata');
+      if (!b.id){ var ac = parseFloat($('#fac', el).value) || 0; if (ac > 0) b.pays.push({ id:'p' + Date.now().toString(36), d:today(), amt:ac, m:'', note:'Acconto' }) }
+      if (!b.taxM) delete b.taxM;
+      var isNew = !b.id; DB.saveBooking(b); buzz(25); toast(isNew ? 'Prenotazione salvata' : 'Prenotazione aggiornata');
       S.cur = b.ci; back(); refreshAll();
+      if (isNew) setTimeout(function(){ openBooking(b.id) }, 420);
     };
   } });
 }
@@ -497,15 +595,138 @@ function taxFor(h, g, n){ if (!h || !h.tax || n <= 0) return 0; var nn = h.taxMa
 function openBooking(id){
   openPage({ title:'Prenotazione', action:'<button class="ibtn" id="bkEd" aria-label="Modifica">' + ic('edit') + '</button>', build:function(el, p){
     var b = DB.booking(id); if (!b){ el.innerHTML = '<div class="empty">Prenotazione eliminata</div>'; return }
-    var h = DB.house(b.house), n = nights(b.ci, b.co);
-    el.innerHTML = '<div class="li" style="background:' + hcol(b.house) + ';color:#fff">' + ic('home') + '<div class="tt"><b>' + esc(h ? h.name : '?') + '</b><small style="color:rgba(255,255,255,.85)">' + esc(b.guest) + '</small></div></div>' +
-      kv('Check-in', fd(b.ci, true)) + kv('Check-out', fd(b.co, true)) + kv('Notti', n) + kv('Ospiti', b.guests) +
-      (b.phone ? kv('Telefono', '<a href="tel:' + esc(b.phone) + '" style="color:var(--gold)">' + esc(b.phone) + '</a>', 1) : '') +
-      kv('Prezzo', eur(b.price)) + kv('Acconto', eur(b.deposit)) + kv('Saldo', eur((b.price||0) - (b.deposit||0))) + kv('Tassa soggiorno', eur(b.tax)) +
-      (b.notes ? '<span class="lbl">Note</span><div style="white-space:pre-wrap;user-select:text;-webkit-user-select:text">' + esc(b.notes) + '</div>' : '') +
-      '<button class="btn" id="bkE">' + ic('edit') + 'Modifica</button><button class="btn red" id="bkD">' + ic('trash') + 'Elimina</button>';
+    var h = DB.house(b.house) || {}, n = nights(b.ci, b.co), du = bkDue(b), dd = dueDate(b), t = today();
+    var ini = (b.guest||'?').split(' ').filter(Boolean).slice(0,2).map(function(x){ return x[0] }).join('').toUpperCase();
+    var st = du > 0.004 ? kv('Da incassare' + (dd ? (dd < t ? ' · scaduto' : ' · entro ' + fd(dd)) : ''), eur(du)).replace('class="kv"', 'class="kv big due"')
+      : du < -0.004 ? kv('Da restituire', eur(-du)).replace('class="kv"', 'class="kv big rt"') : kv('Saldato', '✓').replace('class="kv"', 'class="kv big ok"');
+    el.innerHTML = '<div class="bkh"><div class="av" style="background:' + hcol(b.house) + '">' + esc(ini) + '</div><div class="tt"><b>' + esc(b.guest) + '</b><small>' + (b.phone ? esc(b.phone) + ' · ' : '') + b.guests + ' ospiti</small></div><span class="chip"><span class="dot" style="background:' + hcol(b.house) + '"></span>' + esc(h.name || '?') + '</span></div>' +
+      '<div class="sec">Soggiorno</div><div class="card">' + kv('Check-in', fd(b.ci, true) + ' · ' + tin(b)) + kv('Check-out', fd(b.co, true) + ' · ' + tout(b)) + kv('Durata', n + (n === 1 ? ' notte' : ' notti')) + '</div>' +
+      '<div class="sec">Pagamenti</div><div class="card">' + kv('Soggiorno', eur(b.price)) + kv('Tassa di soggiorno', eur(bkTax(b))) + kv('Totale', eur(bkTot(b))) + kv('Incassato', eur(bkPaid(b))) + st + '</div>' +
+      (b.pays||[]).slice().sort(function(a, c){ return a.d < c.d ? -1 : 1 }).map(function(x){ return '<button class="pay" data-p="' + x.id + '"><div class="tt">' + fd(x.d) + ' · ' + methName(x.m) + (x.tax ? ' · tassa' : '') + (x.note ? '<small>' + esc(x.note) + '</small>' : '') + '</div><b>' + eur(x.amt) + '</b></button>' }).join('') +
+      '<button class="btn sm" id="bkP">' + ic('plus') + 'Incasso</button>' +
+      '<div class="sec">Documenti ospiti</div><div class="docs">' + (b.docs||[]).map(function(x){ return '<button data-d="' + x.id + '">' + ic('doc') + '<span>' + esc(x.name) + '</span></button>' }).join('') + '<button class="ad" id="bkA">' + ic('plus') + '<span>Aggiungi</span></button></div><input type="file" id="bkF" accept="image/*,application/pdf" multiple hidden>' +
+      '<div class="sec">Messaggi</div><div class="mb"><button class="btn wa" id="bkW">' + ic('chat') + 'WhatsApp</button><button class="btn sms" id="bkS">' + ic('chat') + 'SMS</button><button class="btn" id="bkC">' + ic('phone') + 'Chiama</button><button class="btn lnk" id="bkI">' + ic('key') + 'Indicazioni</button></div>' +
+      (b.notes ? '<div class="sec">Note</div><div style="white-space:pre-wrap;user-select:text;-webkit-user-select:text">' + esc(b.notes) + '</div>' : '') +
+      '<button class="btn" id="bkE" style="margin-top:22px">' + ic('edit') + 'Modifica</button><button class="btn red" id="bkD">' + ic('trash') + 'Elimina</button>';
     $('#bkE', el).onclick = $('#bkEd', p).onclick = function(){ openAdd({ id:id }) };
-    $('#bkD', el).onclick = function(){ confirmDo('Eliminare la prenotazione?', b.guest + ', ' + fd(b.ci) + ' – ' + fd(b.co) + '. Non si può annullare.', 'Elimina', function(){ DB.delBooking(id); toast('Prenotazione eliminata'); back(); refreshAll() }) };
+    $('#bkP', el).onclick = function(){ openPay(id) };
+    el.querySelectorAll('[data-p]').forEach(function(e){ e.onclick = function(){ openPay(id, e.dataset.p) } });
+    $('#bkA', el).onclick = function(){ $('#bkF', el).click() };
+    $('#bkF', el).onchange = function(){ addDocs(id, Array.prototype.slice.call(this.files)) };
+    el.querySelectorAll('[data-d]').forEach(function(e){
+      var x = (b.docs||[]).find(function(q){ return q.id === e.dataset.d });
+      e.onclick = function(){ openDoc(id, x.id) };
+      if (x && /^image\//.test(x.type)) FS.get(x.id).then(function(bl){ if (bl){ var im = document.createElement('img'); im.src = URL.createObjectURL(bl); e.appendChild(im) } }).catch(function(){});
+    });
+    $('#bkW', el).onclick = function(){ openMsg(id) };
+    $('#bkS', el).onclick = function(){ openMsg(id) };
+    $('#bkC', el).onclick = function(){ if (!b.phone) return toast('Manca il numero di telefono'); openExt('tel:' + b.phone.replace(/\s/g, '')) };
+    $('#bkI', el).onclick = function(){ if (!h.info) return toast('Aggiungi il link nelle impostazioni della casa'); var m = msgs().find(function(x){ return /\{indicazioni\}/.test(x.text) }); openMsg(id, m ? m.id : null) };
+    $('#bkD', el).onclick = function(){ confirmDo('Eliminare la prenotazione?', b.guest + ', ' + fd(b.ci) + ' – ' + fd(b.co) + '. Non si può annullare.', 'Elimina', function(){ (b.docs||[]).forEach(function(x){ FS.del(x.id).catch(function(){}) }); DB.delBooking(id); toast('Prenotazione eliminata'); back(); refreshAll() }) };
+  } });
+}
+function openPay(bid, pid){
+  var b = DB.booking(bid), x = pid ? JSON.parse(JSON.stringify(b.pays.find(function(q){ return q.id === pid }))) : { d:today(), amt:Math.max(0, bkDue(b)), m:'cash' };
+  dialog({ title: pid ? 'Modifica incasso' : 'Nuovo incasso',
+    html: '<span class="lbl">Importo €</span><input id="pa" type="number" min="0" step="0.01" inputmode="decimal" value="' + (x.amt || '') + '">' +
+      '<span class="lbl">Data</span><input id="pdd" type="date" value="' + x.d + '">' +
+      '<span class="lbl">Metodo</span><div class="qr" id="pm">' + METH.map(function(m){ return '<button data-m="' + m[0] + '"' + ((x.m||'') === m[0] ? ' class="on"' : '') + '>' + m[1] + '</button>' }).join('') + '</div>' +
+      '<label class="chk"><input type="checkbox" id="pt"' + (x.tax ? ' checked' : '') + '>È la tassa di soggiorno</label>' +
+      '<span class="lbl">Nota</span><input id="pn" placeholder="Facoltativa" value="' + esc(x.note) + '"><div class="err" id="pe"></div>',
+    buttons: (pid ? [{ t:'Elimina', cls:'red', fn:function(){ b.pays = b.pays.filter(function(q){ return q.id !== pid }); DB.saveBooking(b); toast('Incasso eliminato'); setTimeout(refreshAll, 60) } }] : [{ t:'Annulla' }]).concat([{ t:'Salva', cls:'gold', fn:function(d){
+      x.amt = parseFloat($('#pa', d).value) || 0; x.d = $('#pdd', d).value || today(); x.tax = $('#pt', d).checked; x.note = $('#pn', d).value.trim();
+      if (x.amt <= 0){ $('#pe', d).textContent = 'Scrivi l\'importo'; return false }
+      b.pays = b.pays || [];
+      if (pid){ var i = b.pays.findIndex(function(q){ return q.id === pid }); b.pays[i] = x } else { x.id = 'p' + Date.now().toString(36); b.pays.push(x) }
+      DB.saveBooking(b); buzz(25); toast('Incasso salvato'); setTimeout(refreshAll, 60);
+    } }]) });
+  var d = $('#dlg');
+  d.querySelectorAll('#pm button').forEach(function(e){ e.onclick = function(){ x.m = e.dataset.m; d.querySelectorAll('#pm button').forEach(function(q){ q.classList.toggle('on', q === e) }) } });
+}
+function addDocs(bid, files){
+  if (!files.length) return;
+  toast('Salvataggio documenti...');
+  var b = DB.booking(bid);
+  Promise.all(files.map(function(f){
+    if (f.size > 15e6) { toast('File troppo grande: ' + f.name); return null }
+    return shrink(f).then(function(bl){ var id = 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2,5); return FS.put(id, bl).then(function(){ return { id:id, name:f.name.replace(/\.[^.]+$/, '').slice(0, 40) || 'Documento', type:bl.type || f.type, size:bl.size } }) });
+  })).then(function(l){ b.docs = (b.docs||[]).concat(l.filter(Boolean)); DB.saveBooking(b); buzz(25); toast('Documenti salvati'); refreshAll() })
+    .catch(function(){ toast('Impossibile salvare il documento') });
+}
+function openDoc(bid, did){
+  var b = DB.booking(bid), x = (b.docs||[]).find(function(q){ return q.id === did }); if (!x) return;
+  openPage({ title:x.name, build:function(el){
+    el.innerHTML = '<div class="docv" id="dv"><div class="empty">' + ic('doc') + '<div>Caricamento...</div></div></div>' +
+      '<span class="lbl">Nome</span><input id="dn" value="' + esc(x.name) + '">' +
+      '<button class="btn" id="dr">Rinomina</button><button class="btn red" id="dx">' + ic('trash') + 'Elimina documento</button>';
+    FS.get(did).then(function(bl){
+      var v = $('#dv', el); if (!bl){ v.innerHTML = '<div class="empty">File non trovato su questo telefono</div>'; return }
+      var u = URL.createObjectURL(bl);
+      if (/^image\//.test(bl.type)) v.innerHTML = '<img src="' + u + '" alt="">';
+      else { v.innerHTML = '<div class="empty">' + ic('doc') + '<div>PDF · ' + Math.round(bl.size/1024) + ' KB</div></div><button class="btn gold" id="dop">Apri PDF</button>'; $('#dop', el).onclick = function(){ window.open(u, '_blank') } }
+    }).catch(function(){ $('#dv', el).innerHTML = '<div class="empty">Impossibile leggere il file</div>' });
+    $('#dr', el).onclick = function(){ x.name = $('#dn', el).value.trim() || x.name; DB.saveBooking(b); toast('Documento rinominato'); refreshAll() };
+    $('#dx', el).onclick = function(){ confirmDo('Eliminare il documento?', x.name + '. Non si può annullare.', 'Elimina', function(){ FS.del(did).catch(function(){}); b.docs = b.docs.filter(function(q){ return q.id !== did }); DB.saveBooking(b); toast('Documento eliminato'); back(); refreshAll() }) };
+  } });
+}
+// ---------- messaggi ----------
+function openMsg(bid, mid){
+  var b = DB.booking(bid); if (!b) return;
+  var cur = mid ? msgs().find(function(m){ return m.id === mid }) : null, save = false;
+  openPage({ title:'Messaggio a ' + (b.guest || 'ospite'), build:function(el){
+    el.innerHTML = (b.phone ? '' : '<div class="free" style="margin-bottom:10px">Manca il telefono: WhatsApp ti chiederà a chi inviarlo.</div>') +
+      '<span class="lbl" style="margin-top:0">Messaggi rapidi</span><div class="qr" id="mq">' + msgs().map(function(m){ return '<button data-m="' + m.id + '"' + (cur && cur.id === m.id ? ' class="on"' : '') + '>' + esc(m.name) + (b.sent && b.sent[m.id] ? ' ✓' : '') + '</button>' }).join('') + '</div>' +
+      '<span class="lbl">Testo (modificabile)</span><textarea id="mt" rows="10" placeholder="Scrivi il messaggio o scegline uno rapido">' + esc(cur ? fillMsg(cur.text, b) : '') + '</textarea>' +
+      '<label class="chk"><input type="checkbox" id="ms">Salva come nuovo messaggio rapido</label><input id="mn" placeholder="Nome del messaggio" style="margin-top:8px;display:none">' +
+      '<div class="mb" style="margin-top:14px"><button class="btn wa" id="mw">' + ic('chat') + 'WhatsApp</button><button class="btn sms" id="mss">' + ic('chat') + 'SMS</button></div>';
+    el.querySelectorAll('#mq button').forEach(function(e){ e.onclick = function(){
+      cur = msgs().find(function(m){ return m.id === e.dataset.m }); buzz();
+      el.querySelectorAll('#mq button').forEach(function(q){ q.classList.toggle('on', q === e) });
+      $('#mt', el).value = fillMsg(cur.text, b);
+    } });
+    $('#ms', el).onchange = function(){ save = this.checked; $('#mn', el).style.display = save ? 'block' : 'none'; if (save) $('#mn', el).focus() };
+    function send(kind){
+      var txt = $('#mt', el).value.trim(); if (!txt) return toast('Scrivi il messaggio');
+      if (save){
+        var nm = $('#mn', el).value.trim(); if (!nm) return toast('Dai un nome al messaggio rapido');
+        var l = msgs().slice(); l.push({ id:'m' + Date.now().toString(36), name:nm, when:'', text:unfillMsg(txt, b) }); DB.set('msgs', l);
+      }
+      if (cur){ b.sent = b.sent || {}; b.sent[cur.id] = today(); DB.saveBooking(b) }
+      refreshAll();
+      if (kind === 'wa') openExt('https://wa.me/' + waNum(b.phone) + '?text=' + encodeURIComponent(txt));
+      else openExt('sms:' + (b.phone || '').replace(/\s/g, '') + '?body=' + encodeURIComponent(txt));
+    }
+    $('#mw', el).onclick = function(){ send('wa') };
+    $('#mss', el).onclick = function(){ send('sms') };
+  } });
+}
+function openMsgs(){
+  openPage({ title:'Messaggi rapidi', build:function(el){
+    el.innerHTML = msgs().map(function(m){ return '<button class="li" data-m="' + m.id + '">' + ic('chat') + '<div class="tt"><b>' + esc(m.name) + '</b><small>' + (m.when ? esc(whenName(m.when)) + ' · ' : '') + esc(m.text.slice(0, 60)) + '…</small></div><span class="go">' + ic('right') + '</span></button>' }).join('') +
+      '<button class="btn gold" id="mnew">' + ic('plus') + 'Nuovo messaggio rapido</button>' +
+      '<div class="free" style="margin-top:12px">I messaggi con un momento compaiono tra le notifiche rapide sotto il calendario finché non li invii. Nel testo puoi usare: {nome} {casa} {indirizzo} {arrivo} {partenza} {ora} {ora_out} {notti} {ospiti} {totale} {saldo} {tassa} {indicazioni}.</div>';
+    el.querySelectorAll('[data-m]').forEach(function(e){ e.onclick = function(){ openMsgEdit(e.dataset.m) } });
+    $('#mnew', el).onclick = function(){ openMsgEdit() };
+  } });
+}
+function openMsgEdit(id){
+  var m = id ? JSON.parse(JSON.stringify(msgs().find(function(x){ return x.id === id }))) : { name:'', when:'', text:'' };
+  openPage({ title: id ? 'Modifica messaggio' : 'Nuovo messaggio', build:function(el){
+    el.innerHTML = '<span class="lbl" style="margin-top:0">Nome</span><input id="en" maxlength="30" placeholder="Es. Conferma" value="' + esc(m.name) + '">' +
+      '<span class="lbl">Promemoria tra le notifiche rapide</span><select id="ew">' + WHEN.map(function(w){ return '<option value="' + w[0] + '"' + (m.when === w[0] ? ' selected' : '') + '>' + w[1] + '</option>' }).join('') + '</select>' +
+      '<span class="lbl">Testo</span><textarea id="et" rows="9">' + esc(m.text) + '</textarea>' +
+      '<div class="phs">' + ['nome','casa','indirizzo','arrivo','partenza','ora','ora_out','notti','ospiti','totale','saldo','tassa','indicazioni'].map(function(k){ return '<button data-k="' + k + '">{' + k + '}</button>' }).join('') + '</div>' +
+      '<div class="err" id="ee"></div><button class="btn gold" id="es">Salva</button>' + (id ? '<button class="btn red" id="ed">' + ic('trash') + 'Elimina</button>' : '');
+    var ta = $('#et', el);
+    el.querySelectorAll('.phs button').forEach(function(e){ e.onclick = function(){ var a = ta.selectionStart || ta.value.length, z = ta.selectionEnd || a, k = '{' + e.dataset.k + '}'; ta.value = ta.value.slice(0, a) + k + ta.value.slice(z); ta.focus(); ta.selectionStart = ta.selectionEnd = a + k.length } });
+    $('#es', el).onclick = function(){
+      m.name = $('#en', el).value.trim(); m.when = $('#ew', el).value; m.text = ta.value.trim();
+      if (!m.name) return $('#ee', el).textContent = 'Dai un nome al messaggio';
+      if (!m.text) return $('#ee', el).textContent = 'Scrivi il testo';
+      var l = msgs().slice(); if (id){ l[l.findIndex(function(x){ return x.id === id })] = m } else { m.id = 'm' + Date.now().toString(36); l.push(m) }
+      DB.set('msgs', l); buzz(25); toast('Messaggio salvato'); back(); refreshAll();
+    };
+    if (id) $('#ed', el).onclick = function(){ confirmDo('Eliminare il messaggio?', m.name, 'Elimina', function(){ DB.set('msgs', msgs().filter(function(x){ return x.id !== id })); toast('Messaggio eliminato'); back(); refreshAll() }) };
   } });
 }
 function kv(k, v, raw){ return '<div class="kv"><span>' + k + '</span><b>' + (raw ? v : esc(v)) + '</b></div>' }
@@ -555,11 +776,13 @@ function openHouseEdit(id){
     el.innerHTML = '<span class="lbl" style="margin-top:0">Nome</span><input id="hn" maxlength="18" placeholder="Casa al mare" value="' + esc(h.name) + '">' +
       '<span class="lbl">Colore</span><div class="colors">' + COLORS.map(function(c){ return '<button data-c="' + c + '" class="' + (c === h.color ? 'on' : '') + '" style="background:' + c + '" aria-label="Colore"></button>' }).join('') + '</div>' +
       '<span class="lbl">Indirizzo</span><input id="ha" placeholder="Via Roma 1, Città" value="' + esc(h.addr) + '">' +
+      '<div class="row2"><div><span class="lbl">Check-in dalle</span><input id="hti" type="time" value="' + (h.tin || '15:00') + '"></div><div><span class="lbl">Check-out entro le</span><input id="hto" type="time" value="' + (h.tout || '10:00') + '"></div></div>' +
+      '<span class="lbl">Link indicazioni per gli ospiti (video o PDF)</span><input id="hli" type="url" inputmode="url" placeholder="https://..." value="' + esc(h.info) + '">' +
       '<div class="row2"><div><span class="lbl">Tassa soggiorno €/persona/notte</span><input id="ht" type="number" min="0" step="0.01" inputmode="decimal" value="' + (h.tax||'') + '" placeholder="0,00"></div><div><span class="lbl">Max notti tassate</span><input id="hm" type="number" min="0" step="1" inputmode="numeric" value="' + (h.taxMax||'') + '" placeholder="nessun limite"></div></div>' +
       '<div class="err" id="herr"></div><button class="btn gold" id="hs">Salva</button>' + (id ? '<button class="btn red" id="hd">' + ic('trash') + 'Elimina casa</button>' : '');
     el.querySelectorAll('.colors button').forEach(function(e){ e.onclick = function(){ h.color = e.dataset.c; el.querySelectorAll('.colors button').forEach(function(x){ x.classList.toggle('on', x === e) }) } });
     $('#hs', el).onclick = function(){
-      h.name = $('#hn', el).value.trim(); h.addr = $('#ha', el).value.trim(); h.tax = parseFloat($('#ht', el).value) || 0; h.taxMax = parseInt($('#hm', el).value) || 0;
+      h.name = $('#hn', el).value.trim(); h.addr = $('#ha', el).value.trim(); h.tax = parseFloat($('#ht', el).value) || 0; h.taxMax = parseInt($('#hm', el).value) || 0; h.tin = $('#hti', el).value || '15:00'; h.tout = $('#hto', el).value || '10:00'; h.info = $('#hli', el).value.trim();
       if (!h.name) return $('#herr', el).textContent = 'Dai un nome alla casa';
       var saved = DB.saveHouse(h); buzz(25); toast(id ? 'Casa aggiornata' : 'Casa aggiunta');
       if (!id){ S.sel = saved.id } back(); refreshAll();
@@ -593,10 +816,10 @@ function openSection(k){
       h = (stay.length ? '<div class="sec">Ospiti in casa ora</div>' + stay.map(function(b){ return evRow(b, 'st') }).join('') : '') + (h || '<div class="empty">' + ic('mov') + '<div>Nessun check-in o check-out nei prossimi 30 giorni</div></div>');
     } else if (k === 'spe'){
       var c = pd(S.cur), p = c.getFullYear() + '-' + String(c.getMonth()+1).padStart(2,'0'), l = bk.filter(function(b){ return b.ci.slice(0,7) === p });
-      var tot = 0, dep = 0, tax = 0, nn = 0; l.forEach(function(b){ tot += b.price||0; dep += b.deposit||0; tax += b.tax||0; nn += nights(b.ci, b.co) });
+      var tot = 0, dep = 0, tax = 0, nn = 0, du = 0; l.forEach(function(b){ tot += b.price||0; dep += bkPaid(b); tax += bkTax(b); du += Math.max(0, bkDue(b)); nn += nights(b.ci, b.co) });
       h = '<div class="sec" style="text-transform:none;font-size:15px;letter-spacing:0">Arrivi di ' + MESI[c.getMonth()] + ' ' + c.getFullYear() + '</div><div class="grid2">' +
-        '<div class="stat"><small>Incasso previsto</small><b>' + eur(tot) + '</b></div><div class="stat"><small>Acconti ricevuti</small><b>' + eur(dep) + '</b></div>' +
-        '<div class="stat"><small>Da incassare</small><b>' + eur(tot - dep) + '</b></div><div class="stat"><small>Tassa di soggiorno</small><b>' + eur(tax) + '</b></div>' +
+        '<div class="stat"><small>Incasso previsto</small><b>' + eur(tot) + '</b></div><div class="stat"><small>Incassato</small><b>' + eur(dep) + '</b></div>' +
+        '<div class="stat"><small>Da incassare</small><b>' + eur(du) + '</b></div><div class="stat"><small>Tassa di soggiorno</small><b>' + eur(tax) + '</b></div>' +
         '<div class="stat"><small>Prenotazioni</small><b>' + l.length + '</b></div><div class="stat"><small>Notti</small><b>' + nn + '</b></div></div>' +
         '<div class="free" style="margin-top:14px">Il mese è quello mostrato nel calendario. ' + (S.sel ? 'Conteggi solo per la casa selezionata.' : 'Conteggi di tutte le case.') + ' Registro spese in arrivo nelle prossime versioni.</div>';
     } else if (k === 'arc'){
@@ -613,9 +836,9 @@ function openSection(k){
 // ---------- menu ----------
 function openMenu(){
   openPage({ title:'Menu', build:function(el){
-    var it = [['prof','user','Profilo utente',DB.set().user||''],['case','home','Gestione case',DB.houses().length + ' case'],['set','gear','Impostazioni',''],['bak','cloud','Backup dati',''],['upd','refresh','Verifica aggiornamenti','Versione ' + APPV],['dl','download','Scarica app','Ultima APK da GitHub'],['info','info','Informazioni','']];
+    var it = [['prof','user','Profilo utente',DB.set().user||''],['case','home','Gestione case',DB.houses().length + ' case'],['msg','chat','Messaggi rapidi',msgs().length + ' modelli'],['set','gear','Impostazioni',''],['bak','cloud','Backup dati',''],['upd','refresh','Verifica aggiornamenti','Versione ' + APPV],['dl','download','Scarica app','Ultima APK da GitHub'],['info','info','Informazioni','']];
     el.innerHTML = it.map(function(x){ return '<button class="li" data-m="' + x[0] + '">' + ic(x[1]) + '<div class="tt"><b>' + x[2] + '</b>' + (x[3] ? '<small>' + esc(x[3]) + '</small>' : '') + '</div><span class="go">' + ic('right') + '</span></button>' }).join('');
-    el.querySelectorAll('[data-m]').forEach(function(e){ e.onclick = function(){ ({ prof:openProfile, case:openHouses, set:openSettings, bak:openBackup, upd:function(){ checkUpdate(true) }, dl:downloadApp, info:openInfo })[e.dataset.m]() } });
+    el.querySelectorAll('[data-m]').forEach(function(e){ e.onclick = function(){ ({ prof:openProfile, msg:openMsgs, case:openHouses, set:openSettings, bak:openBackup, upd:function(){ checkUpdate(true) }, dl:downloadApp, info:openInfo })[e.dataset.m]() } });
   } });
 }
 function openProfile(){
@@ -631,7 +854,7 @@ function openSettings(){
     el.innerHTML = sw('vib', 'Vibrazione al tocco', opt('vib')) + sw('autoupd', 'Avviso automatico aggiornamenti', opt('autoupd')) +
       '<div class="free" style="margin-top:6px">La vista del calendario (anno, mese, settimana) resta quella che hai usato per ultima.</div>' +
       '<div class="sec">Notifiche rapide nella finestra principale</div>' + sw('nq', 'Mostra sotto il calendario', on) +
-      (on ? [['nq_in','Arrivi (check-in)'],['nq_out','Partenze (check-out)'],['nq_pul','Pulizie dopo le partenze'],['nq_sal','Saldi da incassare all\'arrivo'],['nq_tax','Tassa di soggiorno da riscuotere']].map(function(x){ return sw(x[0], x[1], opt(x[0]), 1) }).join('') +
+      (on ? [['nq_in','Arrivi (check-in)'],['nq_out','Partenze (check-out)'],['nq_pul','Pulizie dopo le partenze'],['nq_sal','Saldi da incassare (alla scadenza)'],['nq_tax','Tassa di soggiorno da riscuotere'],['nq_msg','Messaggi da inviare']].map(function(x){ return sw(x[0], x[1], opt(x[0]), 1) }).join('') +
         '<div class="sw sub"><span>Giorni</span><div class="seg" id="nqd">' + [[1,'Oggi'],[2,'+1'],[3,'3'],[7,'7']].map(function(x){ return '<button data-n="' + x[0] + '"' + (x[0] === nd ? ' class="on"' : '') + '>' + x[1] + '</button>' }).join('') + '</div></div>'
       : '<div class="free">Se spente, il calendario si allunga e occupa tutto lo spazio.</div>') +
       '<div class="sec">Prove</div><button class="btn" id="demo">' + ic('home') + 'Carica dati di prova</button><button class="btn red" id="wipe">' + ic('trash') + 'Cancella tutti i dati</button>';
