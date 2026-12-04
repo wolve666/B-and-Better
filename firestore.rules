@@ -1,0 +1,30 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function signed() { return request.auth != null; }
+    function memPath(org) { return /databases/$(db)/documents/orgs/$(org)/members/$(request.auth.uid); }
+    function isMem(org) { return signed() && exists(memPath(org)); }
+    function isAdmin(org) { return isMem(org) && get(memPath(org)).data.role == 'admin'; }
+    function isOwner(org) { return signed() && get(/databases/$(db)/documents/orgs/$(org)).data.owner == request.auth.uid; }
+
+    match /users/{uid} {
+      allow read: if signed() && (request.auth.uid == uid || isAdmin(resource.data.org));
+      allow create: if signed() && ((request.auth.uid == uid && request.resource.data.org == uid) || isAdmin(request.resource.data.org));
+      allow update: if signed() && isAdmin(request.resource.data.org);
+      allow delete: if signed() && isAdmin(resource.data.org);
+    }
+    match /orgs/{org} {
+      allow create: if signed() && org == request.auth.uid && request.resource.data.owner == request.auth.uid;
+      allow read: if isMem(org) || isOwner(org);
+      allow update: if isAdmin(org);
+      match /members/{uid} {
+        allow read: if isMem(org);
+        allow create: if isAdmin(org) || (isOwner(org) && uid == request.auth.uid);
+        allow update, delete: if isAdmin(org);
+      }
+      match /items/{id} {
+        allow read, write: if isMem(org);
+      }
+    }
+  }
+}

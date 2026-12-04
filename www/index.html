@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script>
-var APPV = '0.6.0', NATIVE = 2;
+var APPV = '0.7.0', NATIVE = 2;
 var RAW = 'https://raw.githubusercontent.com/wolve666/b-and-better/main/';
 var APK_URL = 'https://github.com/wolve666/b-and-better/releases/latest/download/BandBetter.apk';
 function vcmp(a, b){ a = String(a).split('.').map(Number); b = String(b).split('.').map(Number);
@@ -141,6 +141,7 @@ body.dark{--bg:#0F1726;--bg2:#1A2438;--card:#26324A;--line:rgba(232,236,245,.12)
 body.dark .seg button.on{background:var(--gold);color:#0F1726}body.dark #toast{color:#0F1726}
 body.dark nav svg [stroke="#0E2550"],body.dark #gearArc path,body.dark #barL{stroke:#E8ECF5}body.dark #barF{fill:var(--card)}
 body.dark .chk input{accent-color:var(--gold)}body.dark .hs svg.hh{stroke:#05080f}
+.pg.ro .btn.gold,.pg.ro .btn.red,.pg.ro .btn.sm,.pg.ro .ph .ibtn:not([data-back]),.pg.ro [data-inc],.pg.ro [data-dec],.pg.ro #cdo,.pg.ro .ad{display:none}.pg.ro .pb input,.pg.ro .pb select,.pg.ro .pb textarea{pointer-events:none;opacity:.75}
 .mnav{display:flex;align-items:center;justify-content:space-between;margin:0 0 10px}.mnav b{font-size:17px;text-transform:capitalize}
 .stat.pos b{color:var(--green)}.stat.neg b{color:var(--red)}
 .ev .k.pu{background:rgba(122,106,216,.16);color:#6A5AC8}.ev .k.tu{background:rgba(224,137,46,.18);color:#B8620F}.ev .k.ok{background:rgba(76,191,138,.18);color:var(--green)}
@@ -294,7 +295,8 @@ var DB = (function(){
   try { d = JSON.parse(localStorage.getItem(K)) } catch(e){}
   if (!d || !d.houses) d = { houses:[], bookings:[], settings:{ view:'m', vib:true, autoupd:true }, rev:0 };
   mig(d);
-  function save(){ d.rev++; try{ localStorage.setItem(K, JSON.stringify(d)) }catch(e){ toast('Memoria piena: fai un backup') } }
+  function persist(){ try{ localStorage.setItem(K, JSON.stringify(d)) }catch(e){ toast('Memoria piena: fai un backup') } }
+  function save(){ d.rev++; persist(); if (window.syncDirty) syncDirty() }
   function id(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,6) }
   return {
     houses: function(){ return d.houses },
@@ -318,7 +320,8 @@ var DB = (function(){
     delContact: function(i){ d.contacts = d.contacts.filter(function(c){ return c.id !== i }); Object.keys(d.cleans).forEach(function(k){ if (d.cleans[k].who === i) delete d.cleans[k].who }); d.houses.forEach(function(h){ if (h.cleaner === i) h.cleaner = '' }); d.maint.forEach(function(m){ if (m.who === i) m.who = '' }); save() },
     set: function(k, v){ if (k === undefined) return d.settings; d.settings[k] = v; save() },
     dump: function(){ return JSON.stringify({ app:'B&Better', v:APPV, at:new Date().toISOString(), data:d }) },
-    restore: function(txt){ var o = JSON.parse(txt); o = o.data || o; if (!o.houses || !o.bookings) throw 0; d = o; d.settings = d.settings || {}; mig(d); save() }
+    raw: function(){ return d }, persist: persist,
+    restore: function(txt){ if (window.SYNC && SYNC.on){ toast('Con la condivisione attiva non si possono sostituire tutti i dati'); throw 'sync' } var o = JSON.parse(txt); o = o.data || o; if (!o.houses || !o.bookings) throw 0; d = o; d.settings = d.settings || {}; mig(d); save() }
   };
 })();
 
@@ -413,7 +416,9 @@ if (window.matchMedia) try { matchMedia('(prefers-color-scheme: dark)').addEvent
 function render(){
   applyTheme();
   var st = DB.set();
-  $('#user').textContent = st.user ? st.user : '';
+  $('#user').textContent = (st.user ? st.user : '') + (SYNC.on && SYNC.me ? (SYNC.live ? ' · condiviso' : ' · offline') : '');
+  document.querySelectorAll('nav button').forEach(function(b){ b.style.visibility = can({ mat:'mat', spe:'spe' }[b.dataset.sec] || 'pren') ? '' : 'hidden' });
+  $('#fab').style.display = can('pren', 1) ? '' : 'none';
   $('#ver').innerHTML = 'v' + APPV + ' ' + ic('refresh');
   $('#ver').classList.toggle('new', !!UPD.remote);
   document.querySelectorAll('#seg button').forEach(function(b){ b.classList.toggle('on', b.dataset.v === S.view) });
@@ -433,18 +438,18 @@ function renderNq(){
   for (var i = 0; i < days; i++){
     var s = addD(t, i), lab = i === 0 ? 'Oggi' : i === 1 ? 'Domani' : fd(s, true);
     bk.forEach(function(b){
-      var h = DB.house(b.house), hn = h ? h.name : '?';
-      if (b.ci === s){
+      var h = DB.house(b.house), hn = h ? h.name : '?', okP = can('pren'), okC = can('pul') && ownOk(cleanWho(b));
+      if (b.ci === s && okP){
         if (opt('nq_in')) out.push([lab, b, 'in', 'ARRIVO', '<b>' + esc(b.guest) + '</b> · ' + esc(hn) + ' · ' + b.guests + ' osp.']);
         var tx = Math.min(bkTax(b) - bkPaid(b, true), bkDue(b));
         if (opt('nq_tax') && tx > 0) out.push([lab, b, 'mo', 'TASSA', '<b>' + eur(tx) + '</b> da ' + esc(b.guest) + ' · ' + esc(hn)]);
       }
       var du = bkDue(b), dd = dueDate(b);
-      if (opt('nq_sal') && du > 0 && dd && (dd === s || (i === 0 && dd < s && b.co >= addD(s, -7)))) out.push([dd < s ? 'Scaduto' : lab, b, dd < s ? 'out' : 'mo', 'SALDO', '<b>' + eur(du) + '</b> da ' + esc(b.guest) + ' · ' + esc(hn)]);
-      if (opt('nq_msg')) msgs().forEach(function(m){ if (m.when && whenDate(b, m.when) === s && !(b.sent && b.sent[m.id])) out.push([lab, b, 'pu', 'MESSAGGIO', '<b>' + esc(m.name) + '</b> a ' + esc(b.guest), m.id]) });
+      if (okP && opt('nq_sal') && du > 0 && dd && (dd === s || (i === 0 && dd < s && b.co >= addD(s, -7)))) out.push([dd < s ? 'Scaduto' : lab, b, dd < s ? 'out' : 'mo', 'SALDO', '<b>' + eur(du) + '</b> da ' + esc(b.guest) + ' · ' + esc(hn)]);
+      if (okP && opt('nq_msg')) msgs().forEach(function(m){ if (m.when && whenDate(b, m.when) === s && !(b.sent && b.sent[m.id])) out.push([lab, b, 'pu', 'MESSAGGIO', '<b>' + esc(m.name) + '</b> a ' + esc(b.guest), m.id]) });
       if (b.co === s){
-        if (opt('nq_out')) out.push([lab, b, 'out', 'PARTENZA', '<b>' + esc(b.guest) + '</b> · ' + esc(hn)]);
-        if (opt('nq_pul') && !DB.clean(b.id).done){
+        if (okP && opt('nq_out')) out.push([lab, b, 'out', 'PARTENZA', '<b>' + esc(b.guest) + '</b> · ' + esc(hn)]);
+        if (okC && opt('nq_pul') && !DB.clean(b.id).done){
           var nx = nextArr(b), w = cName(cleanWho(b));
           out.push([lab, b, 'pu', 'PULIZIA', '<b>' + esc(hn) + '</b>' + (nx && nx.ci === s ? ' · cambio in giornata' : '') + ' · ' + (w ? esc(w) : 'da assegnare'), null, 1]);
         }
@@ -455,7 +460,7 @@ function renderNq(){
     (out.length ? out.map(function(r){ return '<button class="r" ' + (r[6] ? 'data-cl' : 'data-b') + '="' + r[1].id + '"' + (r[5] ? ' data-msg="' + r[5] + '"' : '') + '><span class="dot" style="background:' + hcol(r[1].house) + '"></span><span class="w ' + r[2] + '">' + r[3] + '</span><span class="tx">' + (days > 1 ? r[0] + ' · ' : '') + r[4] + '</span></button>' }).join('')
       : '<div class="none">Nessuna scadenza</div>');
   var low = shopList().length;
-  if (opt('nq_mat') && low){ var nn = $('.none', el); if (nn) nn.remove(); el.insertAdjacentHTML('beforeend', '<button class="r" id="nqShop"><span class="dot" style="background:var(--gold)"></span><span class="w mo">SPESA</span><span class="tx"><b>' + low + '</b> ' + (low === 1 ? 'materiale' : 'materiali') + ' da comprare</span></button>'); $('#nqShop').onclick = openShop }
+  if (opt('nq_mat') && low && can('mat')){ var nn = $('.none', el); if (nn) nn.remove(); el.insertAdjacentHTML('beforeend', '<button class="r" id="nqShop"><span class="dot" style="background:var(--gold)"></span><span class="w mo">SPESA</span><span class="tx"><b>' + low + '</b> ' + (low === 1 ? 'materiale' : 'materiali') + ' da comprare</span></button>'); $('#nqShop').onclick = openShop }
   bindEv(el); bindCl(el);
   el.querySelectorAll('[data-msg]').forEach(function(e){ e.onclick = function(){ openMsg(e.dataset.b, e.dataset.msg) } });
 }
@@ -534,6 +539,7 @@ function openPage(o){
   var p = document.createElement('div'); p.className = 'pg' + (o.grow ? ' grow' : '');
   p.innerHTML = '<div class="ph"><button class="ibtn" data-back aria-label="Indietro">' + ic('back') + '</button><h2></h2>' + (o.action || '') + '</div><div class="pb"></div>';
   $('h2', p).textContent = o.title;
+  if (SEC && !can(SEC, 1)) p.classList.add('ro');
   p._o = o; p.render = function(){ var b = $('.pb', p), sc = b.scrollTop; b.innerHTML = ''; o.build(b, p); b.scrollTop = sc };
   if (!o.grow || STACK.length) p.style.zIndex = 41 + STACK.length;
   document.body.appendChild(p); p.render();
@@ -848,7 +854,7 @@ function cleanRow(b){
 function bindCl(el){ el.querySelectorAll('[data-cl]').forEach(function(e){ e.onclick = function(){ openClean(e.dataset.cl) } }) }
 function openCleans(hid){
   openPage({ title: hid ? 'Pulizie · ' + ((DB.house(hid) || {}).name || '') : 'Pulizie', build:function(el){
-    var t = today(), all = DB.bookings().filter(function(b){ return hid ? b.house === hid : (!S.sel || b.house === S.sel) });
+    var t = today(), all = DB.bookings().filter(function(b){ return (hid ? b.house === hid : (!S.sel || b.house === S.sel)) && ownOk(cleanWho(b)) });
     var by = function(a, c){ return a.co < c.co ? -1 : a.co > c.co ? 1 : 0 };
     var todo = all.filter(function(b){ return !DB.clean(b.id).done && b.co >= addD(t, -7) && b.co <= addD(t, 30) }).sort(by);
     var late = todo.filter(function(b){ return b.co < t }), up = todo.filter(function(b){ return b.co >= t });
@@ -1153,7 +1159,7 @@ function maintRow(m){ var h = DB.house(m.house) || {};
 function bindMt(el){ el.querySelectorAll('[data-mt]').forEach(function(e){ e.onclick = function(){ openMaint(e.dataset.mt) } }) }
 function openMaints(hid){
   openPage({ title: hid ? 'Manutenzione · ' + ((DB.house(hid) || {}).name || '') : 'Manutenzione', build:function(el){
-    var l = DB.all('maint').filter(function(m){ return hid ? m.house === hid : (!S.sel || m.house === S.sel) }).sort(function(a, b){ return a.d < b.d ? 1 : -1 });
+    var l = DB.all('maint').filter(function(m){ return (hid ? m.house === hid : (!S.sel || m.house === S.sel)) && ownOk(m.who) }).sort(function(a, b){ return a.d < b.d ? 1 : -1 });
     var todo = l.filter(function(m){ return !m.done }).reverse(), done = l.filter(function(m){ return m.done });
     el.innerHTML = (todo.length ? '<div class="sec">Da fare</div>' + todo.map(maintRow).join('') : '') + (done.length ? '<div class="sec">Storico</div>' + done.map(maintRow).join('') : '') +
       (l.length ? '' : '<div class="empty">' + ic('tool') + '<div>Nessun intervento: qui tieni guasti, riparazioni e il loro storico per casa</div></div>') +
@@ -1233,9 +1239,11 @@ function openSection(k){
 // ---------- menu ----------
 function openMenu(){
   openPage({ title:'Menu', build:function(el){
-    var it = [['prof','user','Profilo utente',DB.set().user||''],['case','home','Gestione case',DB.houses().length + ' case'],['pul','broom','Pulizie',cleansDue() + ' nei prossimi 7 giorni'],['rub','users','Rubrica',DB.contacts().length + ' contatti'],['mats','mat','Materiali',shopList().length + ' da comprare'],['spe','spe','Spese e conteggi',''],['fix','coin','Costi fissi',DB.all('fixed').length + ' voci']].concat(opt('f_man') ? [['man','tool','Manutenzione',DB.all('maint').filter(function(m){ return !m.done }).length + ' da fare']] : []).concat([['msg','chat','Messaggi rapidi',msgs().length + ' modelli'],['set','gear','Impostazioni',''],['bak','cloud','Backup dati',''],['upd','refresh','Verifica aggiornamenti','Versione ' + APPV],['dl','download','Scarica app','Ultima APK da GitHub'],['info','info','Informazioni','']]);
+    var it = [['prof','user','Profilo utente',DB.set().user||''],['share','cloud','Condivisione e utenti',SYNC.on && SYNC.me ? 'Connesso come ' + SYNC.me.name : 'Non attiva'],['case','home','Gestione case',DB.houses().length + ' case'],['pul','broom','Pulizie',cleansDue() + ' nei prossimi 7 giorni'],['rub','users','Rubrica',DB.contacts().length + ' contatti'],['mats','mat','Materiali',shopList().length + ' da comprare'],['spe','spe','Spese e conteggi',''],['fix','coin','Costi fissi',DB.all('fixed').length + ' voci']].concat(opt('f_man') ? [['man','tool','Manutenzione',DB.all('maint').filter(function(m){ return !m.done }).length + ' da fare']] : []).concat([['msg','chat','Messaggi rapidi',msgs().length + ' modelli'],['set','gear','Impostazioni',''],['bak','cloud','Backup dati',''],['upd','refresh','Verifica aggiornamenti','Versione ' + APPV],['dl','download','Scarica app','Ultima APK da GitHub'],['info','info','Informazioni','']]);
+    var MS = { case:'cfg', pul:'pul', rub:'rub', mats:'mat', spe:'spe', fix:'spe', man:'man', msg:'pren', set:'cfg', bak:'cfg' };
+    it = it.filter(function(x){ return !MS[x[0]] || can(MS[x[0]]) });
     el.innerHTML = it.map(function(x){ return '<button class="li" data-m="' + x[0] + '">' + ic(x[1]) + '<div class="tt"><b>' + x[2] + '</b>' + (x[3] ? '<small>' + esc(x[3]) + '</small>' : '') + '</div><span class="go">' + ic('right') + '</span></button>' }).join('');
-    el.querySelectorAll('[data-m]').forEach(function(e){ e.onclick = function(){ ({ prof:openProfile, pul:function(){ openCleans() }, rub:openContacts, mats:openMats, spe:function(){ openSpese() }, fix:openFixed, man:function(){ openMaints() }, msg:openMsgs, case:openHouses, set:openSettings, bak:openBackup, upd:function(){ checkUpdate(true) }, dl:downloadApp, info:openInfo })[e.dataset.m]() } });
+    el.querySelectorAll('[data-m]').forEach(function(e){ e.onclick = function(){ ({ prof:openProfile, share:openShare, pul:function(){ openCleans() }, rub:openContacts, mats:openMats, spe:function(){ openSpese() }, fix:openFixed, man:function(){ openMaints() }, msg:openMsgs, case:openHouses, set:openSettings, bak:openBackup, upd:function(){ checkUpdate(true) }, dl:downloadApp, info:openInfo })[e.dataset.m]() } });
   } });
 }
 function openProfile(){
@@ -1347,6 +1355,214 @@ document.addEventListener('visibilitychange', function(){ if (document.visibilit
 $('#gear').innerHTML = '<svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="M10.2 2h3.6l.6 2.6 1.9 1.1 2.5-.9 1.8 3.1-2 1.8v2.6l2 1.8-1.8 3.1-2.5-.9-1.9 1.1-.6 2.6h-3.6l-.6-2.6-1.9-1.1-2.5.9-1.8-3.1 2-1.8v-2.6l-2-1.8 1.8-3.1 2.5.9 1.9-1.1zM12 8.6a3.4 3.4 0 100 6.8 3.4 3.4 0 000-6.8z"/></svg>'; $('#prev').innerHTML = ic('left'); $('#next').innerHTML = ic('right');
 $('#hup').innerHTML = '<svg viewBox="0 0 16 12"><path d="M8 1 L15 11 H1 Z"/></svg>'; $('#hdn').innerHTML = '<svg viewBox="0 0 16 12"><path d="M8 11 L15 1 H1 Z"/></svg>'; $('#fab').innerHTML = ic('plus');
 drawBar(); window.addEventListener('resize', function(){ drawBar(); render() });
+// ---------- condivisione (Firebase): dati in comune, utenti e permessi ----------
+var FBC = { apiKey:'AIzaSyBKxFXylCTx9DUiOtnt0Btd4WDYsVPtAxg', authDomain:'b-and-better.firebaseapp.com', projectId:'b-and-better', storageBucket:'b-and-better.firebasestorage.app', messagingSenderId:'929678168451', appId:'1:929678168451:web:98fdae3d8af5bdbed6a6b6' };
+var SECS = [['pren','Prenotazioni e calendario'],['pul','Pulizie'],['mat','Materiali'],['spe','Spese e conteggi'],['man','Manutenzione'],['rub','Rubrica'],['cfg','Case e impostazioni']];
+var TPL = { admin:{ n:'Amministratore', p:{ pren:'w', pul:'w', mat:'w', spe:'w', man:'w', rub:'w', cfg:'w' } }, seg:{ n:'Segreteria', p:{ pren:'w', spe:'w', pul:'r', rub:'r' } },
+  pul:{ n:'Pulizie', p:{ pul:'w', mat:'w' }, own:true }, man:{ n:'Manutentore', p:{ man:'w' }, own:true }, cust:{ n:'Personalizzato', p:{} } };
+var SYNC = { on:false, me:null, org:null, uid:null, snap:{}, ord:{}, ready:false, live:false };
+try { var _sc = JSON.parse(localStorage.getItem('bb-sync') || 'null'); if (_sc){ SYNC.on = true; SYNC.org = _sc.org; SYNC.uid = _sc.uid; SYNC.me = _sc.me; SYNC.oname = _sc.oname; SYNC.snap = JSON.parse(localStorage.getItem('bb-snap') || '{}') } } catch(e){}
+function can(sec, w){ if (!SYNC.me) return true; var v = (SYNC.me.perms || {})[sec] || ''; return w ? v === 'w' : !!v }
+function ownOk(who){ return !SYNC.me || !SYNC.me.own || !SYNC.me.contact || who === SYNC.me.contact }
+function syncCache(){ try { localStorage.setItem('bb-sync', JSON.stringify({ org:SYNC.org, uid:SYNC.uid, me:SYNC.me, oname:SYNC.oname })) } catch(e){} }
+function saveSnap(){ try { localStorage.setItem('bb-snap', JSON.stringify(SYNC.snap)) } catch(e){} }
+function fbLoad(){
+  if (window.firebase && firebase.firestore) return Promise.resolve();
+  var base = 'https://www.gstatic.com/firebasejs/10.12.2/';
+  return ['firebase-app-compat.js','firebase-auth-compat.js','firebase-firestore-compat.js'].reduce(function(p, f){ return p.then(function(){ return new Promise(function(ok, ko){ var s = document.createElement('script'); s.src = base + f; s.onload = ok; s.onerror = function(){ ko({ code:'net' }) }; document.head.appendChild(s) }) }) }, Promise.resolve());
+}
+function fbInit(){ return fbLoad().then(function(){ if (!firebase.apps.length){ firebase.initializeApp(FBC); try { firebase.firestore().settings({ experimentalAutoDetectLongPolling:true, merge:true }) } catch(e){} } }) }
+function fdb(){ return firebase.firestore() }
+function uMail(u){ return String(u).trim().toLowerCase() + '@b-and-better.app' }
+function fbErr(e){ var c = (e && e.code) || ''; return /invalid-credential|wrong-password|user-not-found|invalid-email/.test(c) ? 'Utente o password errati' : /email-already/.test(c) ? 'Nome utente già usato' : /weak-password/.test(c) ? 'La password deve avere almeno 6 caratteri' : /net|unavailable/.test(c) ? 'Nessuna connessione: riprova' : /permission/.test(c) ? 'Permesso negato: controlla le regole del database' : 'Errore: ' + (c || e) }
+var COLLS = ['houses','bookings','contacts','mats','exps','fixed','maint'];
+function localItems(){
+  var d = DB.raw(), m = {};
+  COLLS.forEach(function(c){ d[c].forEach(function(x, i){ var v = JSON.stringify(x), o = c === 'houses' ? i : 0; m[c + '__' + x.id] = { c:c, k:x.id, v:v, o:o, s:v + '|' + o } }) });
+  Object.keys(d.cleans).forEach(function(k){ var v = JSON.stringify(d.cleans[k]); m['cleans__' + k] = { c:'cleans', k:k, v:v, o:0, s:v + '|0' } });
+  var mv = JSON.stringify(d.settings.msgs || []); m['cfg__msgs'] = { c:'cfg', k:'msgs', v:mv, o:0, s:mv + '|0' };
+  return m;
+}
+function inScope(x, o){
+  var hs = SYNC.me && SYNC.me.houses; if (!hs || !hs.length) return true;
+  if (x.c === 'houses') return hs.indexOf(o.id) >= 0;
+  if (x.c === 'bookings') return hs.indexOf(o.house) >= 0;
+  if (x.c === 'cleans') return !!DB.booking(x.k);
+  if (x.c === 'maint' || x.c === 'exps' || x.c === 'fixed') return !o.house || hs.indexOf(o.house) >= 0;
+  return true;
+}
+function setLocal(c, k, o){ var d = DB.raw(); if (c === 'cleans') d.cleans[k] = o; else if (c === 'cfg') d.settings.msgs = o; else { var a = d[c], i = a.findIndex(function(x){ return x.id === k }); if (i < 0) a.push(o); else a[i] = o } }
+function delLocal(c, k){ var d = DB.raw(); if (c === 'cleans') delete d.cleans[k]; else if (c !== 'cfg' && d[c]) d[c] = d[c].filter(function(x){ return x.id !== k }) }
+function refreshSafe(){ render(); STACK.forEach(function(p){ if (p.render && p !== DLG && !p.querySelector('.pb input:not([type=search]):not([type=file]), .pb textarea, .pb select')) p.render() }) }
+var PRI = { houses:0, bookings:1, cleans:3 };
+function applyRemote(chs){
+  var L = localItems(), ch = false;
+  chs.slice().sort(function(a, b){ return (PRI[a.doc.data().c] || 2) - (PRI[b.doc.data().c] || 2) }).forEach(function(c){
+    var x = c.doc.data(), key = c.doc.id;
+    if (c.type === 'removed'){ if (L[key]){ delLocal(x.c, x.k); ch = true } delete SYNC.snap[key]; return }
+    var o; try { o = JSON.parse(x.v) } catch(e){ return }
+    if (!inScope(x, o)) return;
+    var s = x.v + '|' + (x.o || 0);
+    if (x.c === 'houses') SYNC.ord[x.k] = x.o || 0;
+    if (!L[key] || L[key].s !== s){ setLocal(x.c, x.k, o); ch = true }
+    SYNC.snap[key] = s;
+  });
+  if (ch){ DB.raw().houses.sort(function(a, b){ return (SYNC.ord[a.id] != null ? SYNC.ord[a.id] : 999) - (SYNC.ord[b.id] != null ? SYNC.ord[b.id] : 999) }); DB.persist(); refreshSafe() }
+  saveSnap();
+}
+var _pt = null, _busy = false, _again = false;
+function syncDirty(){ if (!SYNC.on || !SYNC.ready) return; clearTimeout(_pt); _pt = setTimeout(syncPush, 600) }
+function syncPush(){
+  if (!SYNC.on || !SYNC.ready || !window.firebase) return;
+  if (_busy){ _again = true; return }
+  var L = localItems(), ops = [];
+  Object.keys(L).forEach(function(k){ if (SYNC.snap[k] !== L[k].s) ops.push([k, L[k]]) });
+  Object.keys(SYNC.snap).forEach(function(k){ if (!L[k]) ops.push([k, null]) });
+  if (!ops.length) return;
+  _busy = true;
+  var col = fdb().collection('orgs/' + SYNC.org + '/items'), ts = firebase.firestore.FieldValue.serverTimestamp(), jobs = [];
+  for (var i = 0; i < ops.length; i += 400){
+    var b = fdb().batch();
+    ops.slice(i, i + 400).forEach(function(op){ if (op[1]) b.set(col.doc(op[0]), { c:op[1].c, k:op[1].k, v:op[1].v, o:op[1].o, t:ts, by:SYNC.uid }); else b.delete(col.doc(op[0])) });
+    jobs.push(b.commit());
+  }
+  Promise.all(jobs).then(function(){ ops.forEach(function(op){ if (op[1]) SYNC.snap[op[0]] = op[1].s; else delete SYNC.snap[op[0]] }); saveSnap() })
+    .catch(function(e){ toast('Sincronizzazione non riuscita: ' + fbErr(e)) })
+    .then(function(){ _busy = false; if (_again){ _again = false; syncPush() } });
+}
+function syncStart(u){
+  SYNC.uid = u.uid;
+  var db = fdb();
+  return db.doc('users/' + u.uid).get().then(function(us){
+    if (!us.exists) throw { code:'nouser' };
+    SYNC.org = us.data().org;
+    db.doc('orgs/' + SYNC.org).get().then(function(o){ if (o.exists){ SYNC.oname = o.data().name; syncCache() } }).catch(function(){});
+    if (SYNC.unm) SYNC.unm(); if (SYNC.uni) SYNC.uni();
+    SYNC.unm = db.doc('orgs/' + SYNC.org + '/members/' + u.uid).onSnapshot(function(m){
+      if (!m.exists){ toast('Il tuo utente è stato rimosso dalla struttura'); syncLogout(); return }
+      SYNC.me = m.data(); syncCache(); DB.set('user', SYNC.me.name); refreshSafe();
+    }, function(){});
+    SYNC.uni = db.collection('orgs/' + SYNC.org + '/items').onSnapshot({ includeMetadataChanges:true }, function(qs){
+      var was = SYNC.live; SYNC.live = !qs.metadata.fromCache;
+      var chs = qs.docChanges(); if (chs.length) applyRemote(chs);
+      if (!SYNC.ready && SYNC.live){ SYNC.ready = true; syncPush() }
+      if (was !== SYNC.live) render();
+    }, function(e){ toast('Condivisione: ' + fbErr(e)) });
+    SYNC.on = true; syncCache();
+  });
+}
+function wipeLocal(){ var d = DB.raw(); COLLS.forEach(function(c){ d[c] = [] }); d.cleans = {}; SYNC.snap = {}; SYNC.ord = {}; saveSnap(); DB.persist() }
+function syncLogin(user, pw){
+  return fbInit().then(function(){ return firebase.auth().signInWithEmailAndPassword(uMail(user), pw) }).then(function(cr){
+    return fdb().doc('users/' + cr.user.uid).get().then(function(us){ if (!us.exists){ firebase.auth().signOut(); throw { code:'nouser' } } wipeLocal(); SYNC.ready = false; return syncStart(cr.user) });
+  });
+}
+function syncCreate(oname, name, user, pw){
+  return fbInit().then(function(){ return firebase.auth().createUserWithEmailAndPassword(uMail(user), pw) }).then(function(cr){
+    var uid = cr.user.uid, db = fdb();
+    return db.doc('orgs/' + uid).set({ owner:uid, name:oname, created:Date.now() })
+      .then(function(){ return db.doc('orgs/' + uid + '/members/' + uid).set({ name:name, user:user.toLowerCase(), role:'admin', perms:TPL.admin.p, own:false, houses:[], contact:'' }) })
+      .then(function(){ return db.doc('users/' + uid).set({ org:uid }) })
+      .then(function(){ SYNC.snap = {}; saveSnap(); SYNC.ready = false; return syncStart(cr.user) });
+  });
+}
+function syncLogout(){
+  if (SYNC.unm) SYNC.unm(); if (SYNC.uni) SYNC.uni();
+  try { if (window.firebase && firebase.apps.length) firebase.auth().signOut() } catch(e){}
+  SYNC.on = false; SYNC.me = null; SYNC.org = null; SYNC.ready = false; SYNC.live = false;
+  localStorage.removeItem('bb-sync'); wipeLocal(); refreshAll();
+}
+function syncBoot(){
+  if (!SYNC.on) return;
+  fbInit().then(function(){ firebase.auth().onAuthStateChanged(function(u){ if (u){ if (!SYNC.uni) syncStart(u).catch(function(e){ if (e && e.code === 'nouser') syncLogout() }) } }) })
+    .catch(function(){ /* offline: si lavora sulla copia locale, i permessi restano quelli salvati */ });
+}
+// controllo delle sezioni: chi non ha il permesso non apre la pagina; con "solo vista" la pagina è in sola lettura
+var SEC = null;
+function guard(fn, sec){
+  var w = sec.slice(-1) === '!', s = w ? sec.slice(0, -1) : sec, f = window[fn];
+  window[fn] = function(){ if (!can(s, w)) { toast(w && can(s) ? 'Hai solo la visione di questa sezione' : 'Non hai accesso a questa sezione'); return } var pv = SEC; SEC = s; try { return f.apply(this, arguments) } finally { SEC = pv } };
+}
+[['openAdd','pren!'],['openBooking','pren'],['openDay','pren'],['openHouseBookings','pren'],['openMsg','pren!'],['openMsgs','pren'],['openMsgEdit','pren!'],['openPay','pren!'],['addDocs','pren!'],
+ ['openCleans','pul'],['openClean','pul'],['openMats','mat'],['openMatEdit','mat'],['openShop','mat'],['openBuy','mat!'],
+ ['openSpese','spe'],['openExpEdit','spe'],['openFixed','spe'],['openFixedEdit','spe'],['openMaints','man'],['openMaint','man'],
+ ['openContacts','rub'],['openContact','rub'],['openContactEdit','rub!'],['openHouses','cfg'],['openHouseEdit','cfg!'],['openSettings','cfg'],['openBackup','cfg']].forEach(function(x){ guard(x[0], x[1]) });
+(function(){ var f = openSection; openSection = function(k){ var s = k === 'mat' ? 'mat' : k === 'spe' ? 'spe' : 'pren'; if (!can(s)) return toast('Non hai accesso a questa sezione'); var pv = SEC; SEC = s; try { return f(k) } finally { SEC = pv } } })();
+
+function openShare(){
+  openPage({ title:'Condivisione e utenti', build:function(el){
+    if (!SYNC.on || !SYNC.me){
+      el.innerHTML = '<div class="free" style="margin-top:0;font-size:13px">Con la condivisione i dati sono in comune tra i telefoni e si aggiornano in tempo reale. Ognuno entra con il suo utente e vede solo le sezioni che l\'amministratore gli permette.</div>' +
+        '<div class="sec">Entra con il tuo utente</div><input id="lu" placeholder="Nome utente" autocapitalize="none" autocomplete="username"><input id="lp" type="password" placeholder="Password" style="margin-top:8px" autocomplete="current-password"><div class="err" id="le"></div><button class="btn gold" id="lgo">' + ic('user') + 'Accedi</button>' +
+        '<div class="sec">Prima volta: crea la struttura (amministratore)</div><input id="co" placeholder="Nome della struttura, es. B&B di Fabio"><input id="cn" placeholder="Il tuo nome" style="margin-top:8px" value="' + esc(DB.set().user || '') + '"><input id="cu" placeholder="Nome utente, es. fabio" autocapitalize="none" style="margin-top:8px"><input id="cp" type="password" placeholder="Password (almeno 6 caratteri)" style="margin-top:8px" autocomplete="new-password">' +
+        '<div class="err" id="ce"></div><button class="btn" id="cgo">' + ic('cloud') + 'Crea e carica i dati di questo telefono</button>';
+      $('#lgo', el).onclick = function(){
+        var u = $('#lu', el).value.trim(), pw = $('#lp', el).value, e = $('#le', el); if (!u || !pw) return e.textContent = 'Scrivi utente e password';
+        confirmDo('Entrare nella struttura?', 'I dati di questo telefono verranno sostituiti da quelli condivisi.', 'Entra', function(){
+          toast('Accesso in corso...'); syncLogin(u, pw).then(function(){ toast('Benvenuto ' + (SYNC.me ? SYNC.me.name : '')); S.sel = null; refreshAll() }).catch(function(x){ e.textContent = x && x.code === 'nouser' ? 'Questo utente non appartiene a nessuna struttura' : fbErr(x) });
+        });
+      };
+      $('#cgo', el).onclick = function(){
+        var o = $('#co', el).value.trim(), n = $('#cn', el).value.trim(), u = $('#cu', el).value.trim(), pw = $('#cp', el).value, e = $('#ce', el);
+        if (!o || !n || !u) return e.textContent = 'Compila tutti i campi';
+        if (!/^[a-z0-9._-]{3,30}$/i.test(u)) return e.textContent = 'Nome utente: 3-30 tra lettere, numeri e . _ -';
+        if (pw.length < 6) return e.textContent = 'La password deve avere almeno 6 caratteri';
+        toast('Creazione in corso...'); syncCreate(o, n, u, pw).then(function(){ toast('Struttura creata: i dati vengono caricati'); refreshAll() }).catch(function(x){ e.textContent = fbErr(x) });
+      };
+      return;
+    }
+    var me = SYNC.me, adm = me.role === 'admin';
+    el.innerHTML = '<div class="card">' + kv('Struttura', SYNC.oname || '—') + kv('Utente', me.name + ' (' + me.user + ')') + kv('Ruolo', (TPL[me.role] || TPL.cust).n) + kv('Stato', SYNC.live ? 'Collegato, in tempo reale' : 'Offline: si aggiorna appena torna la rete') + '</div>' +
+      (adm ? '<div class="sec">Utenti</div><div id="ml"><div class="free">Caricamento...</div></div><button class="btn gold" id="madd">' + ic('plus') + 'Nuovo utente</button>' : '') +
+      '<div class="free" style="margin-top:10px">Documenti degli ospiti e foto degli interventi per ora restano solo sul telefono che li ha caricati.</div>' +
+      '<button class="btn red" id="lout" style="margin-top:18px">' + ic('user') + 'Esci</button>';
+    $('#lout', el).onclick = function(){ confirmDo('Uscire dalla struttura?', 'I dati condivisi verranno tolti da questo telefono; restano sul server per gli altri.', 'Esci', function(){ syncLogout(); toast('Disconnesso'); back() }) };
+    if (adm){
+      $('#madd', el).onclick = function(){ openMember() };
+      fdb().collection('orgs/' + SYNC.org + '/members').get().then(function(qs){
+        var l = []; qs.forEach(function(d){ l.push([d.id, d.data()]) }); l.sort(function(a, b){ return a[1].name.localeCompare(b[1].name) });
+        var ml = $('#ml', el); if (!ml) return;
+        ml.innerHTML = l.map(function(x){ return '<button class="li" data-u="' + x[0] + '">' + ic('user') + '<div class="tt"><b>' + esc(x[1].name) + '</b><small>' + esc(x[1].user) + ' · ' + (TPL[x[1].role] || TPL.cust).n + (x[1].houses && x[1].houses.length ? ' · ' + x[1].houses.length + ' case' : '') + '</small></div><span class="go">' + ic('right') + '</span></button>' }).join('');
+        ml.querySelectorAll('[data-u]').forEach(function(e){ e.onclick = function(){ var x = l.find(function(q){ return q[0] === e.dataset.u }); openMember(x[0], x[1]) } });
+      }).catch(function(e){ var ml = $('#ml', el); if (ml) ml.innerHTML = '<div class="err">' + fbErr(e) + '</div>' });
+    }
+  } });
+}
+function openMember(uid, data){
+  var m = data ? JSON.parse(JSON.stringify(data)) : { name:'', user:'', role:'seg', perms:JSON.parse(JSON.stringify(TPL.seg.p)), own:false, houses:[], contact:'' };
+  openPage({ title: uid ? 'Utente · ' + m.name : 'Nuovo utente', build:function(el){
+    var self = uid === SYNC.uid;
+    el.innerHTML = '<span class="lbl" style="margin-top:0">Nome</span><input id="un" maxlength="24" placeholder="Simone" value="' + esc(m.name) + '">' +
+      (uid ? '<div class="free">Utente: <b>' + esc(m.user) + '</b></div>' : '<div class="row2"><div><span class="lbl">Nome utente</span><input id="uu" autocapitalize="none" placeholder="simone"></div><div><span class="lbl">Password</span><input id="up" type="text" placeholder="almeno 6 caratteri"></div></div>') +
+      '<span class="lbl">Modello</span><div class="qr" id="ut">' + Object.keys(TPL).map(function(k){ return '<button data-t="' + k + '"' + (m.role === k ? ' class="on"' : '') + '>' + TPL[k].n + '</button>' }).join('') + '</div>' +
+      '<div class="sec">Cosa può fare</div>' + SECS.map(function(s){ var v = m.perms[s[0]] || ''; return '<div class="sw" style="cursor:default"><span>' + s[1] + '</span><div class="seg" data-s="' + s[0] + '">' + [['','No'],['r','Vede'],['w','Modifica']].map(function(o){ return '<button data-v="' + o[0] + '"' + (v === o[0] ? ' class="on"' : '') + '>' + o[1] + '</button>' }).join('') + '</div></div>' }).join('') +
+      '<label class="chk"><input type="checkbox" id="uo"' + (m.own ? ' checked' : '') + '>Vede solo le pulizie e gli interventi assegnati a lui</label>' +
+      '<span class="lbl">Collegato al contatto della rubrica</span><select id="uc">' + cOpts(m.contact, 'Nessuno') + '</select>' +
+      '<span class="lbl">Case visibili (nessuna scelta = tutte)</span><div class="hchips" id="uh">' + DB.houses().map(function(h){ return '<button data-h="' + h.id + '"' + (m.houses.indexOf(h.id) >= 0 ? ' class="on"' : '') + '><span class="dot" style="background:' + h.color + '"></span>' + esc(h.name) + '</button>' }).join('') + '</div>' +
+      '<div class="err" id="ue"></div><button class="btn gold" id="us">Salva</button>' + (uid && !self ? '<button class="btn red" id="ud">' + ic('trash') + 'Rimuovi dalla struttura</button>' : '') +
+      '<div class="free" style="margin-top:10px">Comunica a ' + (m.name || 'lui') + ' nome utente e password: li inserisce nel suo telefono in Menu → Condivisione e utenti.</div>';
+    function syncUI(){ el.querySelectorAll('.seg[data-s]').forEach(function(g){ var v = m.perms[g.dataset.s] || ''; g.querySelectorAll('button').forEach(function(b){ b.classList.toggle('on', b.dataset.v === v) }) }); el.querySelectorAll('#ut button').forEach(function(b){ b.classList.toggle('on', b.dataset.t === m.role) }); $('#uo', el).checked = !!m.own }
+    el.querySelectorAll('#ut button').forEach(function(b){ b.onclick = function(){ if (self) return toast('Non puoi cambiare il tuo ruolo'); m.role = b.dataset.t; if (m.role !== 'cust'){ m.perms = JSON.parse(JSON.stringify(TPL[m.role].p)); m.own = !!TPL[m.role].own } buzz(); syncUI() } });
+    el.querySelectorAll('.seg[data-s] button').forEach(function(b){ b.onclick = function(){ if (self) return toast('Non puoi cambiare i tuoi permessi'); var s = b.parentNode.dataset.s; if (b.dataset.v) m.perms[s] = b.dataset.v; else delete m.perms[s]; m.role = 'cust'; buzz(); syncUI() } });
+    el.querySelectorAll('#uh button').forEach(function(b){ b.onclick = function(){ var i = m.houses.indexOf(b.dataset.h); if (i >= 0) m.houses.splice(i, 1); else m.houses.push(b.dataset.h); b.classList.toggle('on', i < 0); buzz() } });
+    $('#us', el).onclick = function(){
+      var e = $('#ue', el); m.name = $('#un', el).value.trim(); m.own = $('#uo', el).checked; m.contact = $('#uc', el).value;
+      if (!m.name) return e.textContent = 'Scrivi il nome';
+      var db = fdb(), mp = 'orgs/' + SYNC.org + '/members/';
+      if (uid) return db.doc(mp + uid).set(m).then(function(){ toast('Utente aggiornato'); back(); refreshAll() }).catch(function(x){ e.textContent = fbErr(x) });
+      var u = $('#uu', el).value.trim().toLowerCase(), pw = $('#up', el).value;
+      if (!/^[a-z0-9._-]{3,30}$/.test(u)) return e.textContent = 'Nome utente: 3-30 tra lettere, numeri e . _ -';
+      if (pw.length < 6) return e.textContent = 'La password deve avere almeno 6 caratteri';
+      m.user = u; e.textContent = 'Creazione...';
+      var sec = firebase.apps.find(function(a){ return a.name === 'sec' }) || firebase.initializeApp(FBC, 'sec');
+      sec.auth().createUserWithEmailAndPassword(uMail(u), pw).then(function(cr){ var nid = cr.user.uid; return sec.auth().signOut().then(function(){ return db.doc(mp + nid).set(m) }).then(function(){ return db.doc('users/' + nid).set({ org:SYNC.org }) }) })
+        .then(function(){ toast('Utente creato'); back(); refreshAll() }).catch(function(x){ e.textContent = fbErr(x) });
+    };
+    if (uid && !self) $('#ud', el).onclick = function(){ confirmDo('Rimuovere ' + m.name + '?', 'Non potrà più vedere i dati della struttura.', 'Rimuovi', function(){
+      var db = fdb(); db.doc('orgs/' + SYNC.org + '/members/' + uid).delete().then(function(){ return db.doc('users/' + uid).delete() }).then(function(){ toast('Utente rimosso'); back(); refreshAll() }).catch(function(x){ toast(fbErr(x)) }) }) };
+  } });
+}
+
 document.querySelectorAll('nav button').forEach(function(b){ var k = b.dataset.sec; b.innerHTML = '<svg class="n" viewBox="0 0 32 32">' + NAVI[k] + '</svg>'; b.setAttribute('aria-label', { mov:'Movimenti', mat:'Materiali', spe:'Spese', arc:'Archivio' }[k]); b.onclick = function(){ buzz(); openSection(k) } });
 $('#gear').onclick = function(){ buzz(); openMenu() };
 $('#ver').onclick = function(){ checkUpdate(true) };
@@ -1366,6 +1582,7 @@ $('#fab').onclick = function(){ buzz(15); var top = STACK[STACK.length-1]; if (t
 })();
 history.replaceState({ bb:0 }, '');
 render();
+syncBoot();
 if (!DB.set().user) setTimeout(function(){
   dialog({ title:'Benvenuto in B&Better', img:true, html:'<p style="margin-bottom:12px">Come ti chiami?</p><input id="wn" maxlength="24" placeholder="Fabio">',
     buttons:[{ t:'Inizia', cls:'gold', fn:function(d){ var v = $('#wn', d).value.trim(); if (!v){ $('#wn', d).style.borderColor = 'var(--red)'; return false } DB.set('user', v); render() } }] });

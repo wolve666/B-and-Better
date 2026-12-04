@@ -1,5 +1,5 @@
 {
-  "version": "0.6.0",
+  "version": "0.7.0",
   "native": 2,
-  "notes": "Tema Notte: in Impostazioni scegli Chiaro, Notte o Automatico (segue il telefono)."
+  "notes": "Condivisione in tempo reale tra telefoni (Firebase), accesso con utente e password, utenti creati dall'amministratore con modelli e permessi per sezione e per casa."
 }
