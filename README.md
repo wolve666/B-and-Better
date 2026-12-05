@@ -9,9 +9,10 @@ Scarica l'ultima `BandBetter.apk` da [Releases](https://github.com/wolve666/b-an
 ## Cosa fa
 
 - Calendario delle prenotazioni con vista anno, mese e settimana (resta memorizzata l'ultima scelta). Scorri a destra e sinistra per cambiare periodo.
-- Colonna delle case in gestione, ognuna con nome e colore: un tocco mostra solo quella casa, il secondo apre il suo menu.
+- In alto: logo, utente, data e riquadri di oggi (arrivi, partenze, da incassare).
+- Colonna delle case sul bordo destro, ognuna con nome e colore: un tocco mostra solo quella casa, "Tutte" o un secondo tocco tornano a tutte, la pressione lunga apre la casa.
 - Tasto + per aggiungere check-in e check-out, con controllo delle sovrapposizioni e calcolo della tassa di soggiorno.
-- Movimenti dei prossimi 30 giorni, conteggi del mese, archivio dei soggiorni conclusi.
+- Barra in basso: In-Out (movimenti dei prossimi 30 giorni), Magazzino, Conteggi e spese, Archivio dei soggiorni conclusi.
 - Backup e ripristino dei dati come testo.
 - Versione accanto al nome: toccandola verifica gli aggiornamenti. All'avvio l'app controlla da sola e mostra una finestra quando c'è una versione nuova.
 

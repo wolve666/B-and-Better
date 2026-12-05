@@ -34,15 +34,15 @@ jobs:
           npx cap add android
           npx capacitor-assets generate --android --iconBackgroundColor '#071a3a' --splashBackgroundColor '#071a3a'
           npx cap sync android
-          # barra di sistema Android: sfondo bianco e icone scure, sempre visibili
+          # barre di sistema Android blu notte come la cornice dell'app, icone chiare sempre visibili
           python3 - <<'PY'
           p = 'android/app/src/main/res/values/styles.xml'; s = open(p).read()
-          items = ('<item name="android:navigationBarColor">#FFFFFF</item>'
-                   '<item name="android:windowLightNavigationBar">true</item>'
+          items = ('<item name="android:navigationBarColor">#0F213F</item>'
+                   '<item name="android:windowLightNavigationBar">false</item>'
                    '<item name="android:enforceNavigationBarContrast">false</item>'
-                   '<item name="android:windowBackground">@android:color/white</item>'
-                   '<item name="android:statusBarColor">#FFFFFF</item>'
-                   '<item name="android:windowLightStatusBar">true</item>')
+                   '<item name="android:windowBackground">@android:color/black</item>'
+                   '<item name="android:statusBarColor">#172E55</item>'
+                   '<item name="android:windowLightStatusBar">false</item>')
           k = s.index('name="AppTheme.NoActionBar"'); e = s.index('</style>', k)
           s = s[:e] + items + s[e:]; open(p, 'w').write(s); print(s)
           PY

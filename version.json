@@ -1,5 +1,5 @@
 {
-  "version": "0.7.0",
-  "native": 2,
-  "notes": "Condivisione in tempo reale tra telefoni (Firebase), accesso con utente e password, utenti creati dall'amministratore con modelli e permessi per sezione e per casa."
+  "version": "0.8.0",
+  "native": 3,
+  "notes": "Nuova schermata principale: cornice blu notte con logo, riquadri di oggi (arrivi, partenze, da incassare), colonna delle case in rilievo con \"Tutte\", barra in basso con icone a colori e tasto + nell'angolo. Barre di sistema del telefono blu notte."
 }
