@@ -1,5 +1,5 @@
 {
-  "version": "0.8.2",
+  "version": "0.8.3",
   "native": 3,
-  "notes": "Colonna delle case senza tagli all'apertura, menu che salgono dal basso, menu della casa che nasce dalla casetta, tasto + più rapido con solo l'icona che ruota."
+  "notes": "I riquadri in testata ora mostrano solo ciò che indicano: arrivi di oggi, partenze di oggi, importi da incassare."
 }

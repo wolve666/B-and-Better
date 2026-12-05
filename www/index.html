@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script>
-var APPV = '0.8.2', NATIVE = 3;
+var APPV = '0.8.3', NATIVE = 3;
 var RAW = 'https://raw.githubusercontent.com/wolve666/b-and-better/main/';
 var APK_URL = 'https://github.com/wolve666/b-and-better/releases/latest/download/BandBetter.apk';
 function vcmp(a, b){ a = String(a).split('.').map(Number); b = String(b).split('.').map(Number);
@@ -506,7 +506,7 @@ function renderKpi(){
     '<button data-k="in"><svg viewBox="0 0 24 24" class="k-in" aria-hidden="true"><path d="M3 12h11M10 8l4 4-4 4M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4"/></svg><b>' + inn + '</b><small>' + (inn === 1 ? 'Arrivo oggi' : 'Arrivi oggi') + '</small></button>' +
     '<button data-k="out"><svg viewBox="0 0 24 24" class="k-out" aria-hidden="true"><path d="M10 12h11M17 8l4 4-4 4M9 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h4"/></svg><b>' + out + '</b><small>' + (out === 1 ? 'Partenza oggi' : 'Partenze oggi') + '</small></button>' +
     '<button data-k="due" class="wide"><svg viewBox="0 0 24 24" class="k-due" aria-hidden="true"><path d="M4 7h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM4 7l11-3v3M16 13.5h.5"/></svg><b>' + dueTx + '</b><small>Da incassare</small></button>';
-  el.querySelectorAll('button').forEach(function(b){ b.onclick = function(){ buzz(); openDay(t) } });
+  el.querySelectorAll('button').forEach(function(b){ b.onclick = function(){ buzz(); openDay(t, b.dataset.k) } });
 }
 // ---------- notifiche rapide sotto il calendario ----------
 function renderNq(){
@@ -861,13 +861,18 @@ function evRow(b, kind){
   return '<button class="ev" data-b="' + b.id + '"><span class="dot" style="background:' + hcol(b.house) + '"></span><div class="tt"><b>' + esc(b.guest) + '</b><small>' + esc(h ? h.name : '?') + ' · ' + fd(b.ci) + ' – ' + fd(b.co) + ' · ' + b.guests + ' osp.</small></div><span class="k ' + kind + '">' + lab + '</span></button>';
 }
 function bindEv(el){ el.querySelectorAll('[data-b]').forEach(function(e){ e.onclick = function(){ openBooking(e.dataset.b) } }) }
-function openDay(s){
-  openPage({ title: fd(s, true), build:function(el){
-    var bk = visBk(), l = bk.filter(function(b){ return b.ci <= s && s <= b.co });
-    el.innerHTML = (l.length ? l.map(function(b){ return evRow(b, b.ci === s ? 'in' : b.co === s ? 'out' : 'st') }).join('') : '<div class="empty">' + ic('cal') + '<div>Nessun movimento in questo giorno</div></div>') +
-      '<button class="btn gold" id="dAdd">' + ic('plus') + 'Nuovo check-in da questo giorno</button>';
+// k: 'in' solo arrivi, 'out' solo partenze, 'due' solo da incassare (come il riquadro in testata), vuoto = tutto il giorno
+function openDay(s, k){
+  var T = { in:'Arrivi di oggi', out:'Partenze di oggi', due:'Da incassare' }, E = { in:'Nessun arrivo oggi', out:'Nessuna partenza oggi', due:'Niente da incassare' };
+  openPage({ title: T[k] || fd(s, true), build:function(el){
+    var bk = visBk(), l = bk.filter(function(b){
+      if (k === 'in') return b.ci === s; if (k === 'out') return b.co === s;
+      if (k === 'due'){ var dd = dueDate(b); return bkDue(b) > 0 && dd && dd <= s && b.co >= addD(s, -7) }
+      return b.ci <= s && s <= b.co });
+    el.innerHTML = (l.length ? l.map(function(b){ return evRow(b, b.ci === s ? 'in' : b.co === s ? 'out' : 'st') }).join('') : '<div class="empty">' + ic('cal') + '<div>' + (E[k] || 'Nessun movimento in questo giorno') + '</div></div>') +
+      (k === 'out' || k === 'due' ? '' : '<button class="btn gold" id="dAdd">' + ic('plus') + 'Nuovo check-in da questo giorno</button>');
     bindEv(el);
-    $('#dAdd', el).onclick = function(){ openAdd({ ci:s }) };
+    if ($('#dAdd', el)) $('#dAdd', el).onclick = function(){ openAdd({ ci:s }) };
   } });
 }
 
