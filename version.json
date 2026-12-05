@@ -1,5 +1,5 @@
 {
-  "version": "0.8.1",
+  "version": "0.8.2",
   "native": 3,
-  "notes": "Finestre e menu con la stessa cornice blu notte della home, schede in rilievo e tasti dorati. Apertura delle finestre più fluida."
+  "notes": "Colonna delle case senza tagli all'apertura, menu che salgono dal basso, menu della casa che nasce dalla casetta, tasto + più rapido con solo l'icona che ruota."
 }
