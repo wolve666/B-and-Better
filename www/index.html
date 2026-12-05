@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script>
-var APPV = '0.8.3', NATIVE = 3;
+var APPV = '0.8.4', NATIVE = 3;
 var RAW = 'https://raw.githubusercontent.com/wolve666/b-and-better/main/';
 var APK_URL = 'https://github.com/wolve666/b-and-better/releases/latest/download/BandBetter.apk';
 function vcmp(a, b){ a = String(a).split('.').map(Number); b = String(b).split('.').map(Number);
@@ -616,6 +616,9 @@ function renderHouses(){
 
 // ---------- navigazione: ogni pannello entra nella cronologia, cosi' il tasto indietro funziona ovunque ----------
 var STACK = [];
+// nell'app installata il tasto indietro chiude sempre e solo la finestra in cima, senza passare dalla cronologia del WebView
+// (su Android la cronologia può saltare voci e chiudere più finestre insieme)
+var NAVN = !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform());
 function openPage(o){
   var p = document.createElement('div'); p.className = 'pg' + (o.grow ? ' grow' : '');
   p.innerHTML = '<div class="ph"><button class="ibtn" data-back aria-label="Indietro">' + ic('back') + '</button><h2></h2>' + (o.action || '') + '</div><div class="pb"></div>';
@@ -630,8 +633,8 @@ function openPage(o){
     p.style.transformOrigin = (f.left + f.width/2 - r.left) + 'px ' + (f.top + f.height/2 - r.top) + 'px';
     p.style.transform = ''; p.offsetWidth; p.style.transition = '';
   }
-  $('[data-back]', p).onclick = function(){ history.back() };
-  STACK.push(p); history.pushState({ bb: STACK.length }, '');
+  $('[data-back]', p).onclick = function(){ back() };
+  STACK.push(p); if (!NAVN) history.pushState({ bb: STACK.length }, '');
   requestAnimationFrame(function(){ requestAnimationFrame(function(){ p.classList.add('in') }) });
   if (o.grow && !o.from) $('#fab').classList.add('open');
   return p;
@@ -644,7 +647,7 @@ function closeTop(){
   if (p._o.onclose) p._o.onclose();
 }
 window.addEventListener('popstate', function(e){ var n = e.state && e.state.bb != null ? e.state.bb : STACK.length - 1; do { closeTop() } while (STACK.length > Math.max(0, n)) });
-function back(n){ history.go(-(n||1)) }
+function back(n){ n = n || 1; if (NAVN){ while (n-- > 0 && STACK.length) closeTop() } else history.go(-n) }
 function refreshAll(){ render(); STACK.forEach(function(p){ if (p.render) p.render() }) }
 
 // ---------- finestre di dialogo ----------
@@ -659,7 +662,7 @@ function dialog(o){
     e.onclick = function(){ if (b.fn && b.fn(d) === false) return; if (DLG) back() };
     $('.bt', d).appendChild(e);
   });
-  DLG = { _o:{} }; STACK.push(DLG); history.pushState({ bb: STACK.length }, '');
+  DLG = { _o:{} }; STACK.push(DLG); if (!NAVN) history.pushState({ bb: STACK.length }, '');
   $('#dlgw').classList.add('in');
   var inp = $('input', d); if (inp) setTimeout(function(){ inp.focus() }, 250);
 }

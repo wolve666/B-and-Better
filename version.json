@@ -1,5 +1,5 @@
 {
-  "version": "0.8.3",
+  "version": "0.8.4",
   "native": 3,
-  "notes": "I riquadri in testata ora mostrano solo ciò che indicano: arrivi di oggi, partenze di oggi, importi da incassare."
+  "notes": "Il tasto indietro chiude sempre una finestra alla volta (es. Menu > Materiali torna al Menu)."
 }
