@@ -1,5 +1,5 @@
 {
-  "version": "0.8.0",
+  "version": "0.8.1",
   "native": 3,
-  "notes": "Nuova schermata principale: cornice blu notte con logo, riquadri di oggi (arrivi, partenze, da incassare), colonna delle case in rilievo con \"Tutte\", barra in basso con icone a colori e tasto + nell'angolo. Barre di sistema del telefono blu notte."
+  "notes": "Finestre e menu con la stessa cornice blu notte della home, schede in rilievo e tasti dorati. Apertura delle finestre più fluida."
 }
