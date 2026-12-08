@@ -13,6 +13,11 @@ Scarica l'ultima `BandBetter.apk` da [Releases](https://github.com/wolve666/b-an
 - Colonna delle case sul bordo destro, ognuna con nome e colore: un tocco mostra solo quella casa, "Tutte" o un secondo tocco tornano a tutte, la pressione lunga apre la casa.
 - Tasto + per aggiungere check-in e check-out, con controllo delle sovrapposizioni e calcolo della tassa di soggiorno.
 - Barra in basso: In-Out (movimenti dei prossimi 30 giorni), Magazzino, Conteggi e spese, Archivio dei soggiorni conclusi.
+- Planning orizzontale (P): case e camere in righe, 14 giorni in colonne.
+- Provenienza delle prenotazioni (Airbnb, Booking.com, Expedia, Vrbo...) con commissione, ritenuta, netto e chi incassa; schermata Versamenti in arrivo.
+- Profilo fiscale (cedolare, ritenuta, IVA) con stime nei conti; CIN e codici per casa.
+- Calendari iCal dei portali in entrata: prenotazioni, modifiche e cancellazioni entrano da sole.
+- Promemoria sul telefono ogni mattina (notifiche locali).
 - Backup e ripristino dei dati come testo.
 - Versione accanto al nome: toccandola verifica gli aggiornamenti. All'avvio l'app controlla da sola e mostra una finestra quando c'è una versione nuova.
 

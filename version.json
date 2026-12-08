@@ -1,5 +1,5 @@
 {
-  "version": "0.9.0",
-  "native": 3,
-  "notes": "Camere dentro le case, prenotazioni in opzione e cancellazioni con penale, chiusure delle date, extra e servizi, cauzione, anagrafica ospiti, prenotazioni di gruppo, attività e note interne."
+  "version": "0.10.0",
+  "native": 4,
+  "notes": "Provenienza delle prenotazioni (Airbnb, Booking...) con commissioni, ritenuta e netto; schermata Versamenti in arrivo; profilo fiscale e stime; CIN per casa; calendari iCal dei portali in entrata; planning orizzontale (P); promemoria sul telefono. Serve la nuova APK."
 }
